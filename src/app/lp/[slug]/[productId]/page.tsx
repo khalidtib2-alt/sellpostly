@@ -1,3 +1,4 @@
+import OwnerShopNav from '../../../shop/owner-shop-nav';
 import {cache} from 'react';
 import {notFound} from 'next/navigation';
 import {publicFunnel} from '../../../../lib/public-product';
@@ -25,5 +26,5 @@ export default async function Page({params}:Props){
   const data=await load(slug,productId);
   if(!data)notFound();
   const {shop}=data;
-  return <><style>{'body > header, body > footer {display:none;}'}</style><ProductLanding shop={shop} productId={productId} slug={slug} verified={shop.verified} funnel/></>;
+  return <><style>{'body > header, body > footer {display:none;}'}</style><OwnerShopNav shopId={shop.shopId} shopMode={shop.shopMode} storeMode={shop.storeMode}/><ProductLanding shop={shop} productId={productId} slug={slug} verified={shop.verified} funnel/></>;
 }

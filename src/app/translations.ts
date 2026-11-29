@@ -1,4 +1,7 @@
 export const translations = {
+  "Seller navigation": {"fr":"Navigation vendeur","es":"Navegación del vendedor","ar":"روابط البائع"},
+  "Back to Shop Builder": {"fr":"Retour à l’éditeur de boutique","es":"Volver al editor de la tienda","ar":"العودة إلى محرّر المتجر"},
+  "Dashboard": {"fr":"Tableau de bord","es":"Panel de control","ar":"لوحة التحكم"},
   "Product video saved.": {"fr":"Vidéo du produit enregistrée.","es":"Se guardó el vídeo del producto.","ar":"تم حفظ فيديو المنتج."},
   "Could not save the product video. Try again.": {"fr":"Impossible d’enregistrer la vidéo du produit. Réessayez.","es":"No se pudo guardar el vídeo del producto. Inténtalo de nuevo.","ar":"تعذر حفظ فيديو المنتج. حاول مرة أخرى."},
   "Save and Publish Catalog": {"fr":"Enregistrer et publier le catalogue","es":"Guardar y publicar el catálogo","ar":"حفظ الكتالوج ونشره"},

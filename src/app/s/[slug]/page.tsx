@@ -1,3 +1,4 @@
+import OwnerShopNav from '../../shop/owner-shop-nav';
 import {loadPublicStore} from '../../../lib/public-storefront';
 import {storefrontMetadata} from '../../../lib/storefront-seo';
 import {publicLink} from '../../../lib/public-url';
@@ -12,6 +13,10 @@ export default async function PublicStore({params}:{params:Promise<{slug:string}
   const {slug}=await params;
   const shop=await loadPublicStore(slug);
   if(!shop)notFound();
-  if(shop.suspended)return <><style>{"body > header, body > footer { display: none; }"}</style><StoreSuspended/><div className="mx-auto max-w-2xl px-5 pb-10"><BuyerStoreFooter storeSlug={slug}/></div></>;
-  return <><style>{'body > header, body > footer { display: none; }'}</style><ShopBuilder isSharedBuyerView initialShop={shop} publicSlug={slug} verifiedStore={shop.verified}/></>;
+  return <>
+    <style>{'body > header, body > footer { display: none; }'}</style>
+    <OwnerShopNav shopId={shop.shopId} shopMode={shop.shopMode} storeMode={shop.storeMode}/>
+    {shop.suspended?<><StoreSuspended/><div className="mx-auto max-w-2xl px-5 pb-10"><BuyerStoreFooter storeSlug={slug}/></div></>
+      :<ShopBuilder isSharedBuyerView initialShop={shop} publicSlug={slug} verifiedStore={shop.verified}/>}
+  </>;
 }

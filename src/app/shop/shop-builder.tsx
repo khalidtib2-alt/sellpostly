@@ -125,7 +125,11 @@ export default function ShopBuilder({isSharedBuyerView=false,initialShop,publicS
  for(const mode of ['affiliate','personal'] as const){if(!server.some(s=>s.storeMode!=='niche'&&s.shopMode===mode)){const catalog=settings[mode+'_catalog'];const draft=localStorage.getItem(modeCatalogKey(mode));server.push(validateShop(catalog|| (draft?JSON.parse(draft):{name:initial.name,bio:'',products:[],shopMode:mode})));}}
  const list=server.map(target=>{const draft=localStorage.getItem(shopDraftKey(target))||(saved&&target.storeMode!=='niche'&&target.shopMode===initial.shopMode?saved:null);return draft?mergeSavedProductFields(validateShop({...JSON.parse(draft),shopId:target.shopId,customSlug:target.customSlug,storeMode:target.storeMode,shopMode:target.shopMode,escrowHoldDays:target.escrowHoldDays,mainStoreSlug:target.mainStoreSlug}),target):target;});
  localStorage.setItem(shopListKey,JSON.stringify(list));setShops(list);
- const active=params.get('mode')?list.find(s=>s.storeMode!=='niche'&&s.shopMode===params.get('mode')):list.find(s=>shopSelection(s)===(localStorage.getItem(activeShopKey)||shopSelection(initial)));
+ const requestedShopId=params.get('shopId'),requestedMode=params.get('mode');
+ const requestedShop=requestedShopId
+   ?list.find(s=>s.storeMode==='niche'&&s.shopId===requestedShopId)
+   :list.find(s=>s.storeMode!=='niche'&&s.shopMode===requestedMode);
+ const active=requestedShop||(!requestedMode?list.find(s=>shopSelection(s)===(localStorage.getItem(activeShopKey)||shopSelection(initial))):undefined);
  if(active)initial=active;else if(initial.storeMode==='niche'||!saved)initial=list.find(s=>s.storeMode!=='niche'&&s.shopMode===initial.shopMode)||list[0]||initial;
  if(initial.customSlug||settings.slug)setPublishedSlug(initial.customSlug||settings.slug);
  }
