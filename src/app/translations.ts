@@ -1,4 +1,7 @@
 export const translations = {
+  "Product video saved.": {"fr":"Vidéo du produit enregistrée.","es":"Se guardó el vídeo del producto.","ar":"تم حفظ فيديو المنتج."},
+  "Could not save the product video. Try again.": {"fr":"Impossible d’enregistrer la vidéo du produit. Réessayez.","es":"No se pudo guardar el vídeo del producto. Inténtalo de nuevo.","ar":"تعذر حفظ فيديو المنتج. حاول مرة أخرى."},
+  "Save and Publish Catalog": {"fr":"Enregistrer et publier le catalogue","es":"Guardar y publicar el catálogo","ar":"حفظ الكتالوج ونشره"},
   "Store Currency": {"fr":"Devise de la boutique","es":"Moneda de la tienda","ar":"عملة المتجر"},
   "Use product currencies": {"fr":"Utiliser les devises des produits","es":"Usar las monedas de los productos","ar":"استخدام عملات المنتجات"},
   "Changing the currency keeps the numeric prices. Review prices before publishing.": {"fr":"Le changement de devise conserve les montants. Vérifiez les prix avant de publier.","es":"Al cambiar la moneda, los importes se mantienen. Revisa los precios antes de publicar.","ar":"يؤدي تغيير العملة إلى إبقاء المبالغ كما هي. راجع الأسعار قبل النشر."},

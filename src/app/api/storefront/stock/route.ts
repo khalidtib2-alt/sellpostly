@@ -7,5 +7,5 @@ export async function GET(request:Request){
   if(!/^[a-z0-9][a-z0-9-]{2,63}$/.test(slug)||!id||id.length>120)return Response.json(null,{status:404,headers});
   const data=await publicFunnel(slug,id);
   if(!data)return Response.json(null,{status:404,headers});
-  return Response.json({stock:data.product.stock,variants:data.product.variants, codEnabled:data.shop.codEnabled},{headers});
+  return Response.json({stock:data.product.stock,variants:data.product.variants, codEnabled:data.shop.codEnabled,videoUrl:data.product.videoUrl||''},{headers});
 }

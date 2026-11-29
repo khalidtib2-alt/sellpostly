@@ -339,7 +339,11 @@ nav a[aria-current='page'] {border-radius:.35rem;text-decoration:underline;text-
 @media(prefers-reduced-motion:reduce){.product-primary-cta:active{transform:none;}}
 [data-gallery-zoom]:not([open]){display:none;}
 .product-funnel-media .product-hero-card,.product-video-card{background:var(--card,#fff);border:1px solid var(--border,#cbd5e1);border-radius:20px;padding:clamp(12px,2vw,20px);box-shadow:none;}
-.product-funnel-media .product-image-frame{min-height:0;aspect-ratio:4/3;}
+.product-funnel-media .product-hero-card{padding:0;overflow:hidden;}
+.product-funnel-media .product-image-frame{min-height:0;aspect-ratio:auto;padding:0;border-radius:0;}
+@media(min-width:1024px){
+ .product-funnel-sales{max-height:calc(100dvh - 3rem);overflow-y:auto;scrollbar-width:thin;padding-inline:4px;padding-block:4px;}
+}
 .product-funnel-media .product-hero-card>section>p{color:inherit;}
 .product-funnel-media .product-key-highlights,.product-funnel-media .product-checkout-trust{margin:0;padding:18px;border:1px solid var(--border,#cbd5e1);border-radius:16px;}
 

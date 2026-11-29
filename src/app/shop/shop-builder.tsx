@@ -27,7 +27,7 @@ import {shopListKey,activeShopKey,shopSelection,readShopList,persistShop,switchS
 import {cardShareUrl} from '../../lib/storefront-seo';
 import {defaultStock,isLocalStock,resolvePhotos,selectStock,type StockPhoto} from './stock-photos';
 import {unbrandedQuery} from './unbranded-query';
-import {promoVideo} from './promo-video';
+import {productVideo,promoVideo} from './promo-video';
 import {savePaymentSettings} from '../../lib/save-payment-settings';
 import StorefrontSeoLocale from './storefront-seo-locale';
 import PaymentSettingsEditor from './payment-settings';
@@ -64,12 +64,13 @@ import { normalizeGender, type Gender, categories, decodeShop, safeImage, safeUr
 
 const field="mt-1 block w-full rounded-lg border border-slate-300 p-2";
 const button="rounded-lg bg-emerald-700 px-4 py-2 font-semibold text-white";
-function withCurrentInventory(draft:Shop,server:Shop,discardEdits=false):Shop {
- if(draft.shopMode!=='personal')return draft;
+function mergeSavedProductFields(draft:Shop,server:Shop,discardEdits=false):Shop {
  const current=new Map(server.products.map(product=>[product.id,product]));
  return {...draft,shopId:server.shopId||draft.shopId,products:draft.products.map(product=>{
   const saved=current.get(product.id);
-  return !saved||(product.inventoryEdit&&!discardEdits)?product:{...product,stock:saved.stock,variants:saved.variants,inventoryVersion:saved.inventoryVersion,inventoryEdit:undefined};
+  if(!saved)return product;
+  const currentVideo=saved.videoUrl||saved.videoUrlSaved?{...product,videoUrl:saved.videoUrl,videoUrlSaved:saved.videoUrlSaved,promo_video_url:saved.promo_video_url}:product;
+  return draft.shopMode!=='personal'||(product.inventoryEdit&&!discardEdits)?currentVideo:{...currentVideo,stock:saved.stock,variants:saved.variants,inventoryVersion:saved.inventoryVersion,inventoryEdit:undefined};
  })};
 }
 export default function ShopBuilder({isSharedBuyerView=false,initialShop,publicSlug,verifiedStore=false,workspace='products'}:{workspace?:'products'|'settings';isSharedBuyerView?:boolean;initialShop?:Shop;publicSlug?:string;verifiedStore?:boolean}){
@@ -97,6 +98,7 @@ export default function ShopBuilder({isSharedBuyerView=false,initialShop,publicS
   const [draftTitle,setDraftTitle]=useState(''),[draftCategory,setDraftCategory]=useState(''),[identityOverride,setIdentityOverride]=useState(''),[editorCover,setEditorCover]=useState<VisualNiche|undefined>();
   const [variants,setVariants]=useState<StockVariant[]>([]),[inventoryError,setInventoryError]=useState<'invalid'|'conflict'|'inUse'|'error'>();
   const [editing,setEditing]=useState<Product | null>(null);
+  const [videoSaveFailed,setVideoSaveFailed]=useState(false);
   useEffect(()=>{setVariants(editing?.variants||[]);setDraftAiImage(editing?.aiGeneratedImage||false);setDraftAiPrompt(editing?.aiImagePrompt||'');setDraftDigital(editing?.isDigital??editing?.category==='Digital Product');setDraftTitle(editing?.name||'');setDraftUrl(editing?.url||'');setDraftAmazonBlocked(editing?.amazonImageBlocked||false);setDraftCategory(editing?.category||'');setIdentityOverride(editing?.identityOverride||'');setEditorCover(editing?.editorialCover);setDraftStock(editing?.stockPhoto);setDraftGender(editing?.gender||'unisex');},[editing,adding]);
   const [genderFilter,setGenderFilter]=useState<Gender | "all">("all");
   const [search,setSearch]=useState("");
@@ -121,7 +123,7 @@ export default function ShopBuilder({isSharedBuyerView=false,initialShop,publicS
             if(response.ok){const settings=await response.json();setTier(settings.tier==='pro'?'pro':'free');
  const server:Shop[]=Array.isArray(settings.shops)?settings.shops.map(validateShop):[];
  for(const mode of ['affiliate','personal'] as const){if(!server.some(s=>s.storeMode!=='niche'&&s.shopMode===mode)){const catalog=settings[mode+'_catalog'];const draft=localStorage.getItem(modeCatalogKey(mode));server.push(validateShop(catalog|| (draft?JSON.parse(draft):{name:initial.name,bio:'',products:[],shopMode:mode})));}}
- const list=server.map(target=>{const draft=localStorage.getItem(shopDraftKey(target))||(saved&&target.storeMode!=='niche'&&target.shopMode===initial.shopMode?saved:null);return draft?withCurrentInventory(validateShop({...JSON.parse(draft),shopId:target.shopId,customSlug:target.customSlug,storeMode:target.storeMode,shopMode:target.shopMode,escrowHoldDays:target.escrowHoldDays,mainStoreSlug:target.mainStoreSlug}),target):target;});
+ const list=server.map(target=>{const draft=localStorage.getItem(shopDraftKey(target))||(saved&&target.storeMode!=='niche'&&target.shopMode===initial.shopMode?saved:null);return draft?mergeSavedProductFields(validateShop({...JSON.parse(draft),shopId:target.shopId,customSlug:target.customSlug,storeMode:target.storeMode,shopMode:target.shopMode,escrowHoldDays:target.escrowHoldDays,mainStoreSlug:target.mainStoreSlug}),target):target;});
  localStorage.setItem(shopListKey,JSON.stringify(list));setShops(list);
  const active=params.get('mode')?list.find(s=>s.storeMode!=='niche'&&s.shopMode===params.get('mode')):list.find(s=>shopSelection(s)===(localStorage.getItem(activeShopKey)||shopSelection(initial)));
  if(active)initial=active;else if(initial.storeMode==='niche'||!saved)initial=list.find(s=>s.storeMode!=='niche'&&s.shopMode===initial.shopMode)||list[0]||initial;
@@ -200,22 +202,21 @@ export default function ShopBuilder({isSharedBuyerView=false,initialShop,publicS
     const target=shopRef.current;
     try{
       const server=await readServerInventory(target);
-      setShop(value=>shopSelection(value)===shopSelection(target)?withCurrentInventory(value,server,true):value);
+      setShop(value=>shopSelection(value)===shopSelection(target)?mergeSavedProductFields(value,server,true):value);
       setEditing(null);setAdding(false);setInventoryError(undefined);
     }catch{setInventoryError('error');}
   }
 
-  async function publishLive(){
+  async function publishLive(current=shopRef.current){
     if(publishing)return;
     setPublishing(true);setSyncState('publishing');setInventoryError(undefined);
-    const current=shopRef.current;
     try{
       const result=await publishShopDraft(current,localStorage);
       if(shopSelection(shopRef.current)!==shopSelection(current)){setSyncState('draft');return;}
       setPublishedSlug(result.slug);
       let saved=current;
       if(current.shopMode==='personal'){
-        try{saved=withCurrentInventory(current,await readServerInventory(current,result.slug),true);}catch{}
+        try{saved=mergeSavedProductFields(current,await readServerInventory(current,result.slug),true);}catch{}
       }
       publishedSnapshot.current=JSON.stringify(saved);
       if(shopRef.current===current&&saved!==current)setShop(saved);
@@ -369,7 +370,38 @@ export default function ShopBuilder({isSharedBuyerView=false,initialShop,publicS
   useEffect(()=>{if(activeFilter!==filter)setFilter(activeFilter);},[activeFilter,filter]);
   function resolveCategory(value:string){const clean=cleanCategory(value);return options.find(c=>categoryKey(c)===categoryKey(clean)||categoryKey(label(c))===categoryKey(clean))||clean;}
   function addDraftCategory(){const input=document.querySelector<HTMLInputElement>('#shop-product-form input[name="category"]');const name=resolveCategory(input?.value||draftCategory);if(options.some(c=>categoryKey(c)===categoryKey(name))){setStatus('This category already exists.');return;}try{setShop(current=>addCustomCategory(current,name));setDraftCategory(name);if(input)input.value=name;setStatus('Category added.');}catch{setStatus('Enter a category name.');}}
-  function updateProducts(products:Product[]){setShop(validateShop({...shop,products}));if(filter!=='All'&&!products.some(p=>categoryKey(p.category)===categoryKey(filter)))setFilter('All');}
+  async function saveProduct(product:Product,publish:boolean){
+    if(publishing)return;
+    const target=shopRef.current;
+    setVideoSaveFailed(false);
+    const previousVideo=editing&&productVideo(editing)?.url||'';
+    const videoChanged=product.videoUrl!==previousVideo
+      || (!!product.videoUrl&&(!editing?.videoUrlSaved||product.enableLandingPage!==editing.enableLandingPage));
+    if(!publish&&editing&&videoChanged){
+      setPublishing(true);
+      try{
+        const shopId=await catalogShopId(target);
+        if(shopId){
+          const response=await fetch('/api/shops/products',{
+            method:'PATCH',headers:{'Content-Type':'application/json',...shopHeaders(localStorage)},
+            body:JSON.stringify({shopId,mode:target.shopMode,productId:product.id,videoUrl:product.videoUrl,enableLandingPage:product.enableLandingPage}),
+          });
+          if(response.ok){product={...product,videoUrlSaved:true};setStatus('Product video saved.');}
+          else if(response.status!==404||(await response.json()).error!=='PRODUCT_NOT_FOUND')throw Error('VIDEO_SAVE_FAILED');
+        }
+      }catch{setVideoSaveFailed(true);return;}
+      finally{setPublishing(false);}
+    }
+    if(shopSelection(shopRef.current)!==shopSelection(target))return;
+    const current=shopRef.current;
+    const products=editing?current.products.map(item=>item.id===editing.id?product:item):[...current.products,product];
+    const next=validateShop({...current,products});
+    shopRef.current=next;
+    setShop(next);
+    if(filter!=='All'&&!products.some(p=>categoryKey(p.category)===categoryKey(filter)))setFilter('All');
+    setEditing(null);setAdding(false);setPhoto('');
+    if(publish)await publishLive(next);
+  }
 
   const matches=shop.products.filter(p=>(shop.storeMode==='niche'||activeFilter==="All"||categoryKey(p.category)===categoryKey(activeFilter)) && (genderFilter==="all"||p.gender===genderFilter) && (p.name+" "+p.category+" "+p.source).toLocaleLowerCase().includes(search.toLocaleLowerCase()));
   useEffect(()=>setVisible(24),[filter,genderFilter,search]);
@@ -424,7 +456,7 @@ export default function ShopBuilder({isSharedBuyerView=false,initialShop,publicS
 <button type="button" className={button} disabled={publishing} onClick={()=>void saveStoreSettings()}>{t(publishing?'Saving.':'Save Store Settings')}</button>
     </section>}
     {workspace==='settings'&&!shared&&loaded&&<DeleteShopDialog key={shop.shopId||shop.shopMode} shop={shop} onDelete={deleteActiveNiche} disabled={publishing}/>}
-    {workspace==='products'&&!preview&&!shared&&loaded&&<button className={button+' mb-6'} onClick={()=>{setEditing(null);setPhoto('');setAdding(!adding);}}>{t('Add Product')}</button>}
+    {workspace==='products'&&!preview&&!shared&&loaded&&<button className={button+' mb-6'} onClick={()=>{setVideoSaveFailed(false);setEditing(null);setPhoto('');setAdding(!adding);}}>{t('Add Product')}</button>}
     {workspace==='products'&&!shared&&loaded&&<>
       {createdImport&&<p role="status" className="mb-3 text-sm text-emerald-800">{catalogMessage(language,'done',{count:createdImport.importedCount,skipped:createdImport.skippedCount})}</p>}
       <button type="button" disabled={publishing} className="mb-4 rounded-xl border border-emerald-700 px-4 py-2 font-semibold text-emerald-800 disabled:opacity-50" onClick={()=>{setImportOpen(true);importDialog.current?.showModal();}}>{catalogMessage(language,'open')}</button>
@@ -439,7 +471,7 @@ export default function ShopBuilder({isSharedBuyerView=false,initialShop,publicS
     {workspace==='products'&&!shared&&!preview&&loaded&&<CategoryManager shop={shop} onChange={setShop}/>}
     {inventoryError&&!shared&&<p role="alert" className="mb-4 rounded-lg border p-3 text-red-700">{inventoryMessage(language,inventoryError)} {inventoryError==='conflict'&&<button type="button" className="underline" onClick={()=>void reloadInventory()}>{inventoryMessage(language,'reload')}</button>}</p>}
     {workspace==='products'&&adding&&!preview&&!shared && <ProductEditorShell editing={!!editing} onClose={()=>{setEditing(null);setAdding(false);}}> <form key={editing?.id || "new"} id="shop-product-form" className="mb-8 grid gap-4 rounded-xl border p-5 sm:grid-cols-2" onSubmit={e=>{
-      e.preventDefault();const form=e.currentTarget,data=new FormData(form);
+      e.preventDefault();const form=e.currentTarget,data=new FormData(form,(e.nativeEvent as SubmitEvent).submitter);
       const get=(key:string)=>String(data.get(key)||"").trim();
 
 
@@ -458,13 +490,11 @@ export default function ShopBuilder({isSharedBuyerView=false,initialShop,publicS
       const inventoryEdit=shop.shopMode==='personal'&&changed?{
         id:crypto.randomUUID(),reason:get('inventoryReason')==='restock'?'restock' as const:'adjustment' as const,note:get('inventoryNote'),
       }:editing?.inventoryEdit;
-      const product:Product={rating:Number(get('rating'))||undefined,customerReviews:get('customerReviews').split(/\n/),videoUrl:video?.url||'',enableLandingPage:shop.shopMode==='personal'||data.has('enableLandingPage'),variants:matrix.length?matrix:undefined,inventoryEdit,inventoryVersion:editing?.inventoryVersion,importSourceUrl:editing?.importSourceUrl,variantOptions:editing?.variantOptions,createdAt:editing?.createdAt||new Date().toISOString(),aiGeneratedImage:draftAiImage,aiImagePrompt:draftAiPrompt,promoCaption:get("promoCaption"),keyHighlights:get("keyHighlights").split(/\n/).map(v=>v.trim()).filter(Boolean).slice(0,3),isDigital:draftDigital,digitalDeliveryNote:get("digitalDeliveryNote"),digitalDownloadUrl:get("digitalDownloadUrl"),promo_video_url:video?.url||'',amazonImageBlocked:shop.shopMode==='affiliate'&&draftAmazonBlocked,stockPhoto:draftStock,unbrandedQuery:unbrandedQuery(get("name"),get("category"),get("gender")),photoResolvedFor:draftStock?unbrandedQuery(get("name"),get("category"),get("gender")):undefined,editorialCover:undefined,identityOverride,stock,catalogMode:shop.shopMode,id:editing?.id || crypto.randomUUID(),name:get("name"),price:get("price"),compareAtPrice:get("compareAtPrice"),dealTag:get("dealTag").slice(0,80),badge:get("badge") as DealBadge,category:resolveCategory(get("category"))||"Top Deals",gender:normalizeGender(get("gender")),image:shop.shopMode==='affiliate'?affiliateImage(photo||safeImage(get("image")),get("category"),identityOverride||get("name"),editorCover,get('gender'),get('url'),draftAmazonBlocked):photo||safeImage(get("image")),url:safeUrl(get("url")),source:get("source"),images:get("images").split(/\n/).filter(value=>value.trim()).map(value=>shop.shopMode==='affiliate'?affiliateImage(safeImage(value),get("category"),identityOverride||get("name"),undefined,get("gender"),get("url")):safeImage(value)).filter(Boolean).slice(0,editing?.importSourceUrl!==undefined||editing?.variantOptions!==undefined?catalogImageLimit:8),description:get("description").slice(0,4000)};
+      const product:Product={rating:Number(get('rating'))||undefined,customerReviews:get('customerReviews').split(/\n/),videoUrl:video?.url||'',videoUrlSaved:editing?.videoUrlSaved||(data.has('publishProduct')&&!!editing&&!!productVideo(editing)),enableLandingPage:shop.shopMode==='personal'||data.has('enableLandingPage'),variants:matrix.length?matrix:undefined,inventoryEdit,inventoryVersion:editing?.inventoryVersion,importSourceUrl:editing?.importSourceUrl,variantOptions:editing?.variantOptions,createdAt:editing?.createdAt||new Date().toISOString(),aiGeneratedImage:draftAiImage,aiImagePrompt:draftAiPrompt,promoCaption:get("promoCaption"),keyHighlights:get("keyHighlights").split(/\n/).map(v=>v.trim()).filter(Boolean).slice(0,3),isDigital:draftDigital,digitalDeliveryNote:get("digitalDeliveryNote"),digitalDownloadUrl:get("digitalDownloadUrl"),promo_video_url:video?.url||'',amazonImageBlocked:shop.shopMode==='affiliate'&&draftAmazonBlocked,stockPhoto:draftStock,unbrandedQuery:unbrandedQuery(get("name"),get("category"),get("gender")),photoResolvedFor:draftStock?unbrandedQuery(get("name"),get("category"),get("gender")):undefined,editorialCover:undefined,identityOverride,stock,catalogMode:shop.shopMode,id:editing?.id || crypto.randomUUID(),name:get("name"),price:get("price"),compareAtPrice:get("compareAtPrice"),dealTag:get("dealTag").slice(0,80),badge:get("badge") as DealBadge,category:resolveCategory(get("category"))||"Top Deals",gender:normalizeGender(get("gender")),image:shop.shopMode==='affiliate'?affiliateImage(photo||safeImage(get("image")),get("category"),identityOverride||get("name"),editorCover,get('gender'),get('url'),draftAmazonBlocked):photo||safeImage(get("image")),url:safeUrl(get("url")),source:get("source"),images:get("images").split(/\n/).filter(value=>value.trim()).map(value=>shop.shopMode==='affiliate'?affiliateImage(safeImage(value),get("category"),identityOverride||get("name"),undefined,get("gender"),get("url")):safeImage(value)).filter(Boolean).slice(0,editing?.importSourceUrl!==undefined||editing?.variantOptions!==undefined?catalogImageLimit:8),description:get("description").slice(0,4000)};
       if(shop.shopMode==='affiliate'&&(isAmazonCdnImage(get("image"))||get("images").split(/\n/).some(isAmazonCdnImage)))setStatus(amazonImageNotice);
-      updateProducts(editing?shop.products.map(item=>item.id===editing.id?product:item):[...shop.products,product]);
-      setEditing(null);
-      setAdding(false);setPhoto("");
+      void saveProduct(product,data.has('publishProduct'));
     }}>
-      <label className="sm:col-span-2 font-semibold">{t("Product Video URL (MP4, YouTube, or TikTok)")}<input className={field} type="url" dir="ltr" name="videoUrl" maxLength={2048} defaultValue={editing?.videoUrl||editing?.promo_video_url||''} placeholder="https://www.youtube.com/shorts/..." onBlur={e=>{if(e.target.value&&!promoVideo(e.target.value)){e.target.setCustomValidity(t("Use a supported HTTPS video link."));}else e.target.setCustomValidity('');}} onChange={e=>e.target.setCustomValidity('')}/><span className="mt-2 block text-xs text-slate-600">{t("Use a direct MP4 or WebM file, or a YouTube or TikTok video link.")}</span></label>
+      <label className="sm:col-span-2 font-semibold">{t("Product Video URL (MP4, YouTube, or TikTok)")}<input className={field} type="url" dir="ltr" name="videoUrl" maxLength={2048} defaultValue={editing?productVideo(editing)?.url||'':''} placeholder="https://www.youtube.com/shorts/..." onBlur={e=>{if(e.target.value&&!promoVideo(e.target.value)){e.target.setCustomValidity(t("Use a supported HTTPS video link."));}else e.target.setCustomValidity('');}} onChange={e=>e.target.setCustomValidity('')}/><span className="mt-2 block text-xs text-slate-600">{t("Use a direct MP4 or WebM file, or a YouTube or TikTok video link.")}</span></label>
       {shop.storeMode==='niche'&&<input type="hidden" name="category" value={shop.nicheName||"Other"}/>}
       {(["Product Name","Price","Category","Image URL","Affiliate / Checkout URL"] as const).map((text,i)=>shop.storeMode==='niche'&&i===2?null:<Fragment key={text}><label>{t(text)}<input className={field} defaultValue={editing ? String(editing[["name","price","category","image","url"][i] as keyof Product]||"") : ""} name={["name","price","category","image","url"][i]} type={i===4?"url":"text"} onChange={e=>{if(i===4)setDraftUrl(e.target.value);if(i===0)setDraftTitle(e.target.value);if(i===2){setDraftCategory(e.target.value);if(e.target.value==='Digital Product')setDraftDigital(true);}}} onBlur={event=>{if(i===3){setDraftAiImage(false);setPhoto(safeImage(event.target.value));setEditorCover(undefined);setDraftStock(undefined);setDraftAmazonBlocked(false);}}} required={i===0||(i===4&&shop.shopMode==="affiliate")} maxLength={i===0?120:i===3?20000:2048} list={i===2?"shop-categories":undefined}/>{i===2&&<button type="button" className="mt-2 rounded-lg border px-3 py-1 text-xs font-semibold" onClick={addDraftCategory}>{t("Add Category")}</button>}</label>{i===0&&<div className="sm:col-span-2"><CopyAssistant getInput={productCopyInput} onGenerated={applyProductCopy}/></div>}{i===1&&<><label>{t("Original Price (Optional)")}<input className={field} name="compareAtPrice" placeholder="145 MAD" maxLength={50} defaultValue={editing?.compareAtPrice||""}/></label><label>{t("Deal / Rating Badge (Optional)")}<input className={field} name="dealTag" maxLength={80} defaultValue={editing?.dealTag||""} placeholder={t("Flash Deal • 4.6★ or 9.4K+ Sold")}/></label></>}</Fragment>)}
       {isAmazonDestination(draftUrl)&&<p role="status" className="rounded-xl bg-emerald-50 p-4 text-sm sm:col-span-2">{t(amazonImageNotice)}</p>}
@@ -494,7 +524,11 @@ export default function ShopBuilder({isSharedBuyerView=false,initialShop,publicS
         const reader=new FileReader();reader.onload=()=>{const img=new Image();img.onload=()=>{const c=document.createElement("canvas");const scale=Math.min(1,600/Math.max(img.width,img.height));c.width=img.width*scale;c.height=img.height*scale;c.getContext("2d")!.drawImage(img,0,0,c.width,c.height);setPhoto(c.toDataURL("image/jpeg",0.7));setEditorCover(undefined);setDraftStock(undefined);};img.src=String(reader.result);};reader.readAsDataURL(file);
       }}/></label>
       {shop.shopMode==='affiliate'&&<AffiliateImageEditor autoMatch={amazonAffiliateProduct({url:draftUrl,image:photo||editing?.image,amazonImageBlocked:draftAmazonBlocked})} title={draftTitle} category={draftCategory} gender={draftGender} override={identityOverride} onOverride={setIdentityOverride} selected={editorCover} stockPhoto={draftStock} onPhoto={value=>{setDraftAiImage(false);setDraftStock(value);setPhoto(value.url);const input=document.querySelector<HTMLInputElement>('#shop-product-form input[name="image"]');if(input)input.value=value.url;}} customImage={photo||editing?.image||''} onSelect={niche=>{setEditorCover(niche);const value=studioCover(niche||extractProductIdentity(identityOverride||draftTitle,draftCategory).visualNiche);setPhoto(value);const field=document.querySelector<HTMLInputElement>('#shop-product-form input[name="image"]');if(field)field.value=value;}}/>}
-      <button className={button}>{t("Save Product")}</button>
+      {videoSaveFailed&&<p role="alert" className="text-sm text-red-700 sm:col-span-2">{t('Could not save the product video. Try again.')}</p>}
+      <div className="flex flex-wrap gap-3 sm:col-span-2">
+        <button type="submit" disabled={publishing} className={button}>{t('Save Product')}</button>
+        <button type="submit" disabled={publishing} name="publishProduct" value="true" className="rounded-lg border px-4 py-2 font-semibold">{t('Save and Publish Catalog')}</button>
+      </div>
     </form></ProductEditorShell>}
 {workspace==='products'&&<>
     
@@ -530,7 +564,7 @@ export default function ShopBuilder({isSharedBuyerView=false,initialShop,publicS
         {shop.shopMode==="personal"&&shop.codEnabled!==false&&<button type="button" className="rounded-lg border px-3 py-2" onClick={()=>setCodLines([{product:p,quantity:1}])}>{t("Cash on Delivery (COD)")}</button>}
         {shop.shopMode==="personal"&&shop.phone.replace(/\D/g,"")&&<a className="rounded-lg border px-3 py-2" href={"https://wa.me/"+shop.phone.replace(/\D/g,"")+"?text="+encodeURIComponent(t("I would like to order")+" "+p.name+" "+p.price)} target="_blank" rel="noopener noreferrer">{t("Order via WhatsApp")}</a>}
         {!shared&&<button className="rounded-lg border px-3 py-2" onClick={()=>createPost(p)}>{t("Create Social Post")}</button>}
-        {!shared&&!preview&&<button className="rounded-lg border px-3 py-2" onClick={()=>{setEditing(p);setPhoto("");setImageNotice(isAmazonCdnImage(p.image)||p.images?.some(isAmazonCdnImage)||false);setAdding(true);}}>{t("Edit Product")}</button>}
+        {!shared&&!preview&&<button className="rounded-lg border px-3 py-2" onClick={()=>{setVideoSaveFailed(false);setEditing(p);setPhoto("");setImageNotice(isAmazonCdnImage(p.image)||p.images?.some(isAmazonCdnImage)||false);setAdding(true);}}>{t("Edit Product")}</button>}
         {!shared&&!preview&&<button type="button" disabled={publishing} className="rounded-lg border px-3 py-2" onClick={()=>{setSelectedProducts([p.id]);confirmRemoval('selected');}}>{t("Remove")}</button>}
       </div>
     </article>)}</div>
