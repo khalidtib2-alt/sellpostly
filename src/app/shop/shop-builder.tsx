@@ -1,6 +1,7 @@
 "use client";
 import SocialShareBar from './social-share-bar';
 import ShopLogo from './shop-logo';
+import {saveLogo} from './save-shop-logo';
 import ShopLogoEditor from './shop-logo-editor';
 import {saveShopDraft,publishShopDraft} from '../../lib/shop-publishing';
 import PublishControls,{type PublishState} from './publish-controls';
@@ -40,7 +41,7 @@ import CodCheckout from './cod-checkout';
 import {switchCatalog,modeCatalogKey} from './catalog-modes';
 import {createSampleShop,upgradeDemoPhotos} from './demo-products';
 import {useShopCart} from './use-shop-cart';
-import {productPath,productShareUrl,storePath} from './product-links';
+import {productDestination,landingEnabled,productShareUrl,storePath} from './product-links';
 import {publicLink} from "../../lib/public-url";
 
 import { escrowReady, holdDays } from "./escrow-config";
@@ -224,13 +225,13 @@ export default function ShopBuilder({isSharedBuyerView=false,initialShop,publicS
     }finally{setPublishing(false);}
   }
   async function share(product?:Product){
-    if(publicSlug||snapshot){setShareTarget({url:product?cardShareUrl(shop.shopMode,product.id,publicSlug,snapshot):productShareUrl(publicSlug?storePath(publicSlug,shop.shopMode):'/shop?'+new URLSearchParams({s:snapshot!})),title:product?.name||shop.name,product:!!product});return;}
+    if(!shared&&product&&product.importSourceUrl!==undefined&&publishedSlug){setShareTarget({url:productShareUrl(productDestination(product,shop.shopMode,publishedSlug)),title:product.name,product:true});return;}
+    if(publicSlug||snapshot){setShareTarget({url:product?(publicSlug&&landingEnabled(shop.shopMode,product)?productShareUrl(productDestination(product,shop.shopMode,publicSlug)):cardShareUrl(shop.shopMode,product.id,publicSlug,snapshot)):productShareUrl(publicSlug?storePath(publicSlug,shop.shopMode):'/shop?'+new URLSearchParams({s:snapshot!})),title:product?.name||shop.name,product:!!product});return;}
     try{
-      const key=localStorage.getItem("sellpostly-pro-key")||"";
       const response=await fetch("/api/shops",{method:"POST",headers:{"Content-Type":"application/json",...shopHeaders(localStorage)},body:JSON.stringify(shop)});
       if(!response.ok)throw Error();
       const result=await response.json();
-      setPublishedSlug(result.slug);setShareTarget({url:product?cardShareUrl(shop.shopMode,product.id,result.slug):productShareUrl(storePath(result.slug,shop.shopMode)),title:product?.name||shop.name,product:!!product});
+      setPublishedSlug(result.slug);setShareTarget({url:product?productShareUrl(productDestination(product,shop.shopMode,result.slug)):productShareUrl(storePath(result.slug,shop.shopMode)),title:product?.name||shop.name,product:!!product});
     }catch{setStatus("Could not publish the shop. Check your Pro license and database setup.");}
   }
   async function savePayments(){
@@ -260,17 +261,82 @@ export default function ShopBuilder({isSharedBuyerView=false,initialShop,publicS
   function primaryShop(mode:'affiliate'|'personal'){return readShopList(localStorage).find(s=>s.storeMode!=='niche'&&s.shopMode===mode)||validateShop({name:'',bio:'',shopMode:mode,products:[]});}
   function activateShop(target:Shop){try{const next=switchShop(shopRef.current,target,localStorage);shopRef.current=next;setShop(next);setPublishedSlug(next.customSlug||'');setAssignedHold(holdDays(next.escrowHoldDays));setFilter('All');setGenderFilter('all');setSearch('');setAdding(false);setEditing(null);setCartOpen(false);setCheckout(null);setCodLines(null);setPaymentMessage('');setStatus('');}catch{setStatus('Could not save. Device storage may be full.');}}
   async function deleteActiveNiche(){const target=shopRef.current;if(target.storeMode!=='niche'||target.isPrimary!==false||!target.shopId)throw Error('PRIMARY_SHOP_PROTECTED');setPublishing(true);try{const response=await fetch('/api/shops?id='+encodeURIComponent(target.shopId),{method:'DELETE',headers:shopHeaders(localStorage)});if(!response.ok)throw Error('DELETE_FAILED');try{const result=removeNicheShopDraft(target,localStorage);shopRef.current=result.shop;setShop(result.shop);setShops(result.shops);setPublishedSlug(result.shop.customSlug||'');setAssignedHold(holdDays(result.shop.escrowHoldDays));setAdding(false);setEditing(null);setCartOpen(false);setCheckout(null);setCodLines(null);setPaymentMessage('');setStatus('Niche shop deleted.');}catch{location.replace('/settings');}}finally{setPublishing(false);}}
+  const [selectedProducts,setSelectedProducts]=useState<string[]>([]);
+  const [bulkAction,setBulkAction]=useState<'all'|'selected'>();
+  const bulkDialog=useRef<HTMLDialogElement>(null);
+  const selectionKey=shopSelection(shop);
+  useEffect(()=>{setSelectedProducts([]);setBulkAction(undefined);bulkDialog.current?.close();},[selectionKey]);
+  const selectedIds=shop.products.filter(p=>selectedProducts.includes(p.id)).map(p=>p.id);
+  function confirmRemoval(action:'all'|'selected'){
+    setBulkAction(action);
+    bulkDialog.current?.showModal();
+  }
+  async function catalogShopId(target:Shop){
+    if(target.shopId||!publishedSlug)return target.shopId;
+    const response=await fetch('/api/shops',{headers:shopHeaders(localStorage),cache:'no-store'});
+    if(!response.ok)throw Error('SHOP_LOOKUP_FAILED');
+    const settings=await response.json();
+    return target.storeMode==='niche'?(settings.shops as Shop[]).find(value=>value.customSlug===publishedSlug)?.shopId:settings.id as string|undefined;
+  }
+  async function removeProducts(){
+    if(publishing||!bulkAction)return;
+    const target=shopRef.current,all=bulkAction==='all',ids=new Set(selectedIds);
+    setPublishing(true);
+    try{
+      const shopId=await catalogShopId(target);
+      if(shopId){
+        const response=await fetch('/api/shops/products',{method:'DELETE',headers:{'Content-Type':'application/json',...shopHeaders(localStorage)},body:JSON.stringify({shopId,mode:target.shopMode,all,ids:[...ids]})});
+        if(!response.ok){const result=await response.json();throw Error(result.error);}
+      }
+      const current=shopRef.current;
+      if(shopSelection(current)===shopSelection(target)){
+        const next=validateShop({...current,products:current.products.filter(p=>!all&&!ids.has(p.id))});
+        setShop(next);setEditing(null);setSelectedProducts([]);
+      }
+      bulkDialog.current?.close();
+      setStatus('Products removed.');
+    }catch(error){
+      if(error instanceof Error&&error.message==='INVENTORY_IN_USE')setInventoryError('inUse');
+      setStatus('Could not remove products.');
+      bulkDialog.current?.close();
+    }finally{setPublishing(false);}
+  }
+  async function saveCatalogLogo(logo:string){
+    if(publishing)return;
+    const current=shopRef.current;
+    setPublishing(true);
+    try{
+      const shopId=await catalogShopId(current);
+      if(shopId)await saveLogo({...current,shopId},logo,localStorage);
+      setStatus('Shop logo saved.');
+    }catch{
+      setShop(value=>shopSelection(value)===shopSelection(current)?{...value,logo:current.logo}:value);
+      setStatus('Could not save store settings. Try again.');
+    }finally{setPublishing(false);}
+  }
+  async function copyFunnelLink(product:Product){
+    if(publishing)return;
+    setPublishing(true);
+    try{
+      const current=shopRef.current;
+      const slug=product.importSourceUrl!==undefined&&publishedSlug&&current.shopMode==='personal'?publishedSlug:(await publishShopDraft(current,localStorage)).slug;
+      setPublishedSlug(slug);
+      await navigator.clipboard.writeText(productShareUrl(productDestination(product,current.shopMode,slug)));
+      setStatus('Copied!');
+    }catch{setStatus('Could not publish the shop. Check your Pro license and database setup.');}
+    finally{setPublishing(false);}
+  }
   async function importCatalog(items: NormalizedCatalogItem[]) {
     const target=shopRef.current;
-    const result=await catalogRequest<CatalogImportCounts & {shopId:string;products:Product[]}>({
+    const result=await catalogRequest<CatalogImportCounts & {shopId:string;slug:string;products:Product[]}>({
       action:'commit', targetShopId:target.shopId, storeMode:target.shopMode,
       createPrimary:!target.shopId&&target.storeMode!=='niche', shopName:target.name, items, skipDuplicates:true,
     });
-    const merge=(current:Shop)=>validateShop({...current,shopId:result.shopId,
+    const merge=(current:Shop)=>validateShop({...current,shopId:result.shopId,customSlug:result.slug,
       products:[...current.products,...result.products.filter(product=>!current.products.some(existing=>existing.id===product.id))]});
     if(shopSelection(shopRef.current)===shopSelection(target)){
       setShop(current=>shopSelection(current)===shopSelection(target)?merge(current):current);
-      setFilter('All');setGenderFilter('all');
+      setPublishedSlug(result.slug);setFilter('All');setGenderFilter('all');
     }else{
       const list=readShopList(localStorage).map(current=>shopSelection(current)===shopSelection(target)?merge(current):current);
       try{
@@ -328,7 +394,7 @@ export default function ShopBuilder({isSharedBuyerView=false,initialShop,publicS
     </div>}
     {shared&&shop.shopMode==='personal'&&<StorefrontVisit slug={publicSlug}/>}
     {!shared&&loaded&&<MultiShopSwitcher shops={shops} active={shop} tier={tier} onSelect={activateShop} onCreate={createNiche}/> }
-    {!shared&&workspace==='products'&&loaded&&<section className="shop-logo-card mt-6 mb-6 rounded-2xl border border-white/10 bg-slate-900/90 p-5 text-white"><ShopLogoEditor value={shop.logo||''} name={shop.name} disabled={publishing} onChange={logo=>setShop(current=>({...current,logo}))} onSave={logo=>{shopRef.current={...shopRef.current,logo};setShop(shopRef.current);void saveStoreSettings();}}/></section>}
+    {!shared&&workspace==='products'&&loaded&&<section className="shop-logo-card mt-6 mb-6 rounded-2xl border border-white/10 bg-slate-900/90 p-5 text-white"><ShopLogoEditor value={shop.logo||''} name={shop.name} disabled={publishing} onChange={logo=>setShop(current=>({...current,logo}))} onSave={logo=>void saveCatalogLogo(logo)}/></section>}
     {!shared&&workspace==='products'&&loaded&&shop.storeMode!=='niche'&&<div className="mb-6 flex flex-wrap gap-3" aria-label={t('Preview Template')}>{(['affiliate','personal'] as const).map(mode=><button type="button" key={mode} aria-pressed={shop.shopMode===mode} className={shop.shopMode===mode?button:'rounded-lg border px-4 py-2'} onClick={()=>{try{activateShop(primaryShop(mode));setPreview(true);setAdding(false);setFilter('All');setGenderFilter('all');}catch{setStatus('Could not save. Device storage may be full.');}}}>{t(mode==='affiliate'?'Affiliate Deals Shop':'Personal Seller Shop')}</button>)}</div>}
     {!shared&&workspace==='products'&&loaded&&shop.storeMode!=='niche'&&<section className="mb-6 grid gap-4 md:grid-cols-2">{(['affiliate','personal'] as const).map(mode=><article key={mode} className="rounded-2xl border border-slate-200 bg-white p-5"><h2 className="text-xl font-bold">{t(mode==='affiliate'?'Affiliate Store Link':'Personal Store Link')}</h2><p className="my-3 text-sm text-slate-600">{t(mode==='affiliate'?'External deals only. No cart or escrow.':'Your products, cart and enabled checkout methods.')}</p><input aria-label={t(mode==='affiliate'?'Affiliate Store Link':'Personal Store Link')} readOnly dir="ltr" className={field} value={publishedSlug?productShareUrl(storePath(publishedSlug,mode)):t('Publish to create this link')}/><div className="mt-3 flex gap-3"><button disabled={publishing} type="button" className={button} onClick={()=>shareMode(mode,true)}>{t('Copy Link')}</button><button disabled={publishing} type="button" className="rounded-lg border px-4 py-2" onClick={()=>shareMode(mode)}>{t('Social Share')}</button></div></article>)}</section>}
     {!shared&&workspace==='products'&&loaded&&shop.storeMode==='niche'&&<section className="mb-6 rounded-2xl border bg-white p-5"><h2 className="font-bold">{shop.name}</h2><input aria-label={t('Copy Link')} readOnly dir="ltr" className={field} value={shop.customSlug?productShareUrl(storePath(shop.customSlug,shop.shopMode)):''}/><button type="button" className={button+" mt-3"} onClick={()=>void share()}>{t('Social Share')}</button></section>}
@@ -336,7 +402,7 @@ export default function ShopBuilder({isSharedBuyerView=false,initialShop,publicS
     {workspace==='settings'&&!shared&&loaded && <section className="mb-8 grid gap-4 rounded-xl border bg-slate-50 p-5 sm:grid-cols-3">
       <fieldset disabled={shop.storeMode==='niche'} className="sm:col-span-3"><legend className="mb-2 font-semibold">{t("Shop Type")}</legend><div className="flex flex-wrap gap-3">{(["affiliate","personal"] as const).map(mode=><button type="button" key={mode} aria-pressed={shop.shopMode===mode} className={shop.shopMode===mode?button:"rounded-lg border px-4 py-2"} onClick={()=>{try{setShop(switchCatalog(shop,mode,localStorage));setAdding(false);setEditing(null);setFilter("All");setGenderFilter("all");}catch{setStatus("Could not save. Device storage may be full.");}}}>{t(mode==="affiliate"?"Affiliate Storefront":"Personal Seller Store")}</button>)}</div><p className="mt-2 text-sm text-slate-600">{t("Each shop type has its own catalog. Switching types never moves products.")}</p></fieldset>
       {shop.shopMode==='affiliate'&&<fieldset className="sm:col-span-3"><legend className="mb-3 font-semibold">{t('Affiliate Disclosure')}</legend><div className="mb-3 flex flex-wrap gap-2">{disclosurePresets.map(preset=><button type="button" key={preset.label} className="rounded-full border border-emerald-700 px-4 py-2 text-sm font-semibold" onClick={()=>setShop({...shop,affiliateDisclosure:t(preset.text)})}>{t(preset.label)}</button>)}</div><label className="block">{t('Editable Affiliate Disclosure')}<textarea className={field} rows={4} maxLength={500} value={shop.affiliateDisclosure||''} placeholder={t(disclosurePresets[0].text)} onChange={e=>setShop({...shop,affiliateDisclosure:e.target.value})}/></label><button type="button" className={button+' mt-3'} disabled={publishing} onClick={()=>shareMode('affiliate')}>{t('Save Disclosure')}</button></fieldset>}
-      <div className="sm:col-span-3"><ShopLogoEditor value={shop.logo||''} name={shop.name} disabled={publishing} onChange={logo=>setShop(current=>({...current,logo}))} onSave={logo=>{shopRef.current={...shopRef.current,logo};setShop(shopRef.current);void saveStoreSettings();}}/></div>
+      <div className="sm:col-span-3"><ShopLogoEditor value={shop.logo||''} name={shop.name} disabled={publishing} onChange={logo=>setShop(current=>({...current,logo}))} onSave={logo=>void saveCatalogLogo(logo)}/></div>
       {shop.shopMode==="personal"&&<><div className="rounded-xl border border-emerald-200 bg-emerald-50 p-4"><p className="font-semibold">{t("Admin-assigned escrow hold")}: {assignedHold} {t("days")}</p><p className="mt-2 text-sm">{t("Only the Admin can change this period. Changes apply to new orders; existing orders keep their original hold.")}</p>{!policyLoaded&&<p className="mt-2 text-xs">{t("Default hold shown until admin settings load.")}</p>}</div>
       <p className="text-sm">{t("Payments are verified and releases are recorded by the Admin. Transfers are handled separately.")}</p>
       {!escrowReady&&<p className="text-sm sm:col-span-3" role="status">{t("Escrow checkout is unavailable. The platform escrow wallet has not been configured.")}</p>}</>}
@@ -382,7 +448,7 @@ export default function ShopBuilder({isSharedBuyerView=false,initialShop,publicS
       const inventoryEdit=shop.shopMode==='personal'&&changed?{
         id:crypto.randomUUID(),reason:get('inventoryReason')==='restock'?'restock' as const:'adjustment' as const,note:get('inventoryNote'),
       }:editing?.inventoryEdit;
-      const product:Product={variants:matrix.length?matrix:undefined,inventoryEdit,inventoryVersion:editing?.inventoryVersion,importSourceUrl:editing?.importSourceUrl,variantOptions:editing?.variantOptions,createdAt:editing?.createdAt||new Date().toISOString(),aiGeneratedImage:draftAiImage,aiImagePrompt:draftAiPrompt,promoCaption:get("promoCaption"),keyHighlights:get("keyHighlights").split(/\n/).map(v=>v.trim()).filter(Boolean).slice(0,3),isDigital:draftDigital,digitalDeliveryNote:get("digitalDeliveryNote"),digitalDownloadUrl:get("digitalDownloadUrl"),promo_video_url:promoVideo(get("promo_video_url"))?.url||'',amazonImageBlocked:shop.shopMode==='affiliate'&&draftAmazonBlocked,stockPhoto:draftStock,unbrandedQuery:unbrandedQuery(get("name"),get("category"),get("gender")),photoResolvedFor:draftStock?unbrandedQuery(get("name"),get("category"),get("gender")):undefined,editorialCover:undefined,identityOverride,stock,catalogMode:shop.shopMode,id:editing?.id || crypto.randomUUID(),name:get("name"),price:get("price"),compareAtPrice:get("compareAtPrice"),dealTag:get("dealTag").slice(0,80),badge:get("badge") as DealBadge,category:resolveCategory(get("category"))||"Top Deals",gender:normalizeGender(get("gender")),image:shop.shopMode==='affiliate'?affiliateImage(photo||safeImage(get("image")),get("category"),identityOverride||get("name"),editorCover,get('gender'),get('url'),draftAmazonBlocked):photo||safeImage(get("image")),url:safeUrl(get("url")),source:get("source"),images:get("images").split(/\n/).filter(value=>value.trim()).map(value=>shop.shopMode==='affiliate'?affiliateImage(safeImage(value),get("category"),identityOverride||get("name"),undefined,get("gender"),get("url")):safeImage(value)).filter(Boolean).slice(0,editing?.importSourceUrl!==undefined||editing?.variantOptions!==undefined?catalogImageLimit:8),description:get("description").slice(0,4000)};
+      const product:Product={rating:Number(get('rating'))||undefined,customerReviews:get('customerReviews').split(/\n/),videoUrl:get('promo_video_url'),enableLandingPage:shop.shopMode==='personal'||data.has('enableLandingPage'),variants:matrix.length?matrix:undefined,inventoryEdit,inventoryVersion:editing?.inventoryVersion,importSourceUrl:editing?.importSourceUrl,variantOptions:editing?.variantOptions,createdAt:editing?.createdAt||new Date().toISOString(),aiGeneratedImage:draftAiImage,aiImagePrompt:draftAiPrompt,promoCaption:get("promoCaption"),keyHighlights:get("keyHighlights").split(/\n/).map(v=>v.trim()).filter(Boolean).slice(0,3),isDigital:draftDigital,digitalDeliveryNote:get("digitalDeliveryNote"),digitalDownloadUrl:get("digitalDownloadUrl"),promo_video_url:promoVideo(get("promo_video_url"))?.url||'',amazonImageBlocked:shop.shopMode==='affiliate'&&draftAmazonBlocked,stockPhoto:draftStock,unbrandedQuery:unbrandedQuery(get("name"),get("category"),get("gender")),photoResolvedFor:draftStock?unbrandedQuery(get("name"),get("category"),get("gender")):undefined,editorialCover:undefined,identityOverride,stock,catalogMode:shop.shopMode,id:editing?.id || crypto.randomUUID(),name:get("name"),price:get("price"),compareAtPrice:get("compareAtPrice"),dealTag:get("dealTag").slice(0,80),badge:get("badge") as DealBadge,category:resolveCategory(get("category"))||"Top Deals",gender:normalizeGender(get("gender")),image:shop.shopMode==='affiliate'?affiliateImage(photo||safeImage(get("image")),get("category"),identityOverride||get("name"),editorCover,get('gender'),get('url'),draftAmazonBlocked):photo||safeImage(get("image")),url:safeUrl(get("url")),source:get("source"),images:get("images").split(/\n/).filter(value=>value.trim()).map(value=>shop.shopMode==='affiliate'?affiliateImage(safeImage(value),get("category"),identityOverride||get("name"),undefined,get("gender"),get("url")):safeImage(value)).filter(Boolean).slice(0,editing?.importSourceUrl!==undefined||editing?.variantOptions!==undefined?catalogImageLimit:8),description:get("description").slice(0,4000)};
       if(shop.shopMode==='affiliate'&&(isAmazonCdnImage(get("image"))||get("images").split(/\n/).some(isAmazonCdnImage)))setStatus(amazonImageNotice);
       updateProducts(editing?shop.products.map(item=>item.id===editing.id?product:item):[...shop.products,product]);
       setEditing(null);
@@ -403,7 +469,10 @@ export default function ShopBuilder({isSharedBuyerView=false,initialShop,publicS
         <label className="block">{inventoryMessage(language,'note')}<input name="inventoryNote" maxLength={500} className={field}/></label>
       </div>}
       <label>{t("Deal Badge")}<select className={field} name="badge" defaultValue={editing?.badge||"none"}>{dealBadges.map(badge=><option key={badge} value={badge}>{t(badge==="none"?"None":badge==="hot"?"Hot":badge==="sale"?"Sale":badge==="limited"?"Limited":"New")}</option>)}</select></label>
-      <label className="sm:col-span-2">{t("Product Promo Video (Optional)")}<input className={field} type="url" name="promo_video_url" maxLength={2048} defaultValue={editing?.promo_video_url||''} placeholder="https://www.youtube.com/shorts/..." onBlur={e=>{if(e.target.value&&!promoVideo(e.target.value)){e.target.setCustomValidity(t("Use a supported HTTPS YouTube, TikTok, Instagram, Vimeo or MP4 link."));}else e.target.setCustomValidity('');}} onChange={e=>e.target.setCustomValidity('')}/><span className="mt-2 block text-xs text-slate-600">{t("Add your own product demo link. Leave empty to hide Watch Demo. Amazon listing videos are not imported.")}</span></label>
+      <label className="sm:col-span-2">{t("Product Promo Video (Optional)")}<input className={field} type="url" name="promo_video_url" maxLength={2048} defaultValue={editing?.videoUrl||editing?.promo_video_url||''} placeholder="https://www.youtube.com/shorts/..." onBlur={e=>{if(e.target.value&&!promoVideo(e.target.value)){e.target.setCustomValidity(t("Use a supported HTTPS YouTube, TikTok, Instagram, Vimeo or MP4 link."));}else e.target.setCustomValidity('');}} onChange={e=>e.target.setCustomValidity('')}/><span className="mt-2 block text-xs text-slate-600">{t("Add your own product demo link. Leave empty to hide Watch Demo. Amazon listing videos are not imported.")}</span></label>
+      <label>{t('Customer rating (1–5)')}<input className={field} type="number" name="rating" min={1} max={5} step={0.1} defaultValue={editing?.rating}/></label>
+      <label className="sm:col-span-2">{t('Customer reviews (one genuine review per line)')}<textarea className={field} name="customerReviews" rows={3} maxLength={2000} defaultValue={editing?.customerReviews?.join('\n')}/></label>
+      {shop.shopMode==='affiliate'&&<label className="sm:col-span-2 flex items-center gap-3"><input type="checkbox" name="enableLandingPage" defaultChecked={editing?.enableLandingPage}/>{t('Enable product landing page')}</label>}
       {shop.shopMode==='personal'&&<fieldset className="rounded-xl border p-4 sm:col-span-2"><label className="flex items-center gap-3 font-semibold"><input type="checkbox" checked={draftDigital} onChange={e=>setDraftDigital(e.target.checked)}/>{t('Digital Product')}</label><p className="my-3 text-sm text-slate-600">{t('Digital items need no shipping address. Access is released after payment verification or seller confirmation.')}</p>{draftDigital&&<><label className="block">{t('Post-payment Delivery Note')}<textarea name="digitalDeliveryNote" className={field} maxLength={2000} defaultValue={editing?.digitalDeliveryNote||''}/></label><label className="mt-4 block">{t('Private Download Link')}<input type="url" name="digitalDownloadUrl" pattern="https://.*" className={field} maxLength={2048} defaultValue={editing?.digitalDownloadUrl||''}/></label><p className="mt-3 text-xs text-slate-600">{t('Saved privately. Never put download secrets in the public product description.')}</p></>}</fieldset>}
       <label className="sm:col-span-2">{t("3 Key Highlights")}<textarea name="keyHighlights" className={field} rows={3} defaultValue={(editing?.keyHighlights||[]).join("\n")}/></label><label className="sm:col-span-2">{t("Social Promo Caption")}<textarea name="promoCaption" className={field} rows={3} maxLength={2000} defaultValue={editing?.promoCaption||""}/></label>
       <label className="sm:col-span-2">{t("Product Description")}<textarea className={field} name="description" rows={3} maxLength={4000} defaultValue={editing?.description||""}/></label>
@@ -424,14 +493,27 @@ export default function ShopBuilder({isSharedBuyerView=false,initialShop,publicS
     <div role="group" aria-label={t("Gender / Audience")} className="mb-6 flex flex-wrap gap-2">
       {(["all","men","women","unisex","kids"] as const).map(value=><button type="button" key={value} aria-pressed={genderFilter===value} onClick={()=>setGenderFilter(value)} className={genderFilter===value?button:"rounded-lg border px-4 py-2"}>{t(value==="all"?"All":value==="men"?"Men":value==="women"?"Women":value==="kids"?"Kids":"Unisex")}</button>)}
     </div>
-    {(shared||preview)?<><div id="store-collection" className="store-collection-heading"><h2>{t(shop.shopMode==='affiliate'?'The Curated Edit':'The Signature Collection')}</h2><span className="text-sm text-slate-600">{matches.length} {t('pieces to explore')}</span></div><StorefrontProducts onShare={p=>void share(p)} shop={shop} products={matches.slice(0,visible)} slug={publicSlug} snapshot={snapshot} onAdd={(p,q)=>{changeCart(p.id,q);if(p.variants?.length)setCartOpen(true);}} onPay={(p,q)=>setCheckout(productCheckout(p,q))} onCod={(p,q)=>setCodLines([{product:p,quantity:q}])}/></>:(<>    <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">{matches.slice(0,visible).map(p=><article key={p.id} data-clickable={shop.shopMode==='personal'?'true':undefined} onClick={e=>{if(shop.shopMode==="personal"&&!(e.target as HTMLElement).closest("a,button,input,textarea,select"))location.href=productPath(p.id,publicSlug,snapshot);}} className="overflow-hidden rounded-xl border border-slate-200 bg-white p-4">
+    {(shared||preview)?<><div id="store-collection" className="store-collection-heading"><h2>{t(shop.shopMode==='affiliate'?'The Curated Edit':'The Signature Collection')}</h2><span className="text-sm text-slate-600">{matches.length} {t('pieces to explore')}</span></div><StorefrontProducts onShare={p=>void share(p)} shop={shop} products={matches.slice(0,visible)} slug={publicSlug} snapshot={snapshot} onAdd={(p,q)=>{changeCart(p.id,q);if(p.variants?.length)setCartOpen(true);}} onPay={(p,q)=>setCheckout(productCheckout(p,q))} onCod={(p,q)=>setCodLines([{product:p,quantity:q}])}/></>: (<>
+    {shop.products.length>0&&<div className="mb-5 flex flex-wrap items-center gap-3 rounded-xl border bg-white p-4">
+      <label className="flex items-center gap-2"><input type="checkbox" disabled={publishing} checked={selectedIds.length===shop.products.length} onChange={event=>setSelectedProducts(event.target.checked?shop.products.map(p=>p.id):[])}/>{t('Select All')}</label>
+      <button type="button" className="rounded-lg border px-3 py-2 disabled:opacity-50" disabled={publishing||!selectedIds.length} onClick={()=>confirmRemoval('selected')}>{t('Delete Selected')} ({selectedIds.length})</button>
+      <button type="button" className="rounded-lg border px-3 py-2 text-red-700" disabled={publishing} onClick={()=>confirmRemoval('all')}>{t('Remove All Products')}</button>
+    </div>}
+    <dialog ref={bulkDialog} aria-labelledby="bulk-delete-title" onCancel={event=>{if(publishing)event.preventDefault();}} className="m-auto max-w-sm rounded-2xl border bg-white p-6 text-slate-900 backdrop:bg-black/60">
+      <h2 id="bulk-delete-title" className="text-xl font-bold">{t(bulkAction==='all'?'Remove All Products':'Delete Selected')}</h2>
+      <p className="my-4">{t(bulkAction==='all'?'Permanently remove every product in this catalog?':'Permanently remove the selected products?')} ({bulkAction==='all'?shop.products.length:selectedIds.length})</p>
+      <div className="flex flex-wrap gap-3"><button type="button" disabled={publishing} className="rounded-lg border px-4 py-2" onClick={()=>bulkDialog.current?.close()}>{t('Close')}</button><button type="button" disabled={publishing} className="rounded-lg bg-red-700 px-4 py-2 text-white" onClick={()=>void removeProducts()}>{t(publishing?'Saving…':'Confirm removal')}</button></div>
+    </dialog>
+    <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">{matches.slice(0,visible).map(p=><article key={p.id} data-clickable={landingEnabled(shop.shopMode,p)?'true':undefined} onClick={e=>{if(landingEnabled(shop.shopMode,p)&&!(e.target as HTMLElement).closest("a,button,input,textarea,select"))location.href=productDestination(p,shop.shopMode,publicSlug||(p.importSourceUrl!==undefined?publishedSlug:undefined),snapshot);}} className="overflow-hidden rounded-xl border border-slate-200 bg-white p-4">
       <div className={(shop.shopMode==="personal"?"cursor-pointer ":"")+"product-image-frame product-card-image aspect-[3/4] w-full bg-slate-200 flex items-center justify-center overflow-hidden rounded-xl"}>{p.image&&<img src={p.image} alt={p.name} className="h-full w-full object-cover object-top" onError={e=>{e.currentTarget.style.display="none";}}/>}</div>
-      <p className="mt-3 text-xs text-emerald-800">{p.source}</p><h2 className="text-xl font-bold">{shop.shopMode==="personal"?<a href={productPath(p.id,publicSlug,snapshot)} className="hover:underline">{p.id.startsWith("sample-")?t(p.name as Message):p.name}</a>:p.id.startsWith("sample-")?t(p.name as Message):p.name}</h2><ProductPrice product={p} mode={shop.shopMode}/>{p.badge&&p.badge!=="none"&&<span className="mb-2 inline-block rounded-full bg-emerald-50 px-3 py-1 text-xs font-semibold">{t(p.badge==="hot"?"Hot":p.badge==="sale"?"Sale":p.badge==="limited"?"Limited":"New")}</span>}{p.gender!=="unisex"&&<span className="mb-2 inline-block rounded-full bg-slate-50 px-3 py-1 text-xs">{t(p.gender==="men"?"Men":p.gender==="kids"?"Kids":"Women")}</span>}
+      <label className="my-2 flex items-center gap-2"><input type="checkbox" disabled={publishing} checked={selectedProducts.includes(p.id)} onChange={event=>setSelectedProducts(ids=>event.target.checked?[...ids,p.id]:ids.filter(id=>id!==p.id))}/>{t('Select Product')}<span className="sr-only"> {p.name}</span></label>
+      <p className="mt-3 text-xs text-emerald-800">{p.source}</p><h2 className="text-xl font-bold">{landingEnabled(shop.shopMode,p)?<a href={productDestination(p,shop.shopMode,publicSlug||(p.importSourceUrl!==undefined?publishedSlug:undefined),snapshot)} className="hover:underline">{p.id.startsWith("sample-")?t(p.name as Message):p.name}</a>:p.id.startsWith("sample-")?t(p.name as Message):p.name}</h2><ProductPrice product={p} mode={shop.shopMode}/>{p.badge&&p.badge!=="none"&&<span className="mb-2 inline-block rounded-full bg-emerald-50 px-3 py-1 text-xs font-semibold">{t(p.badge==="hot"?"Hot":p.badge==="sale"?"Sale":p.badge==="limited"?"Limited":"New")}</span>}{p.gender!=="unisex"&&<span className="mb-2 inline-block rounded-full bg-slate-50 px-3 py-1 text-xs">{t(p.gender==="men"?"Men":p.gender==="kids"?"Kids":"Women")}</span>}
       {p.description&&<p dir="auto" className="my-3 line-clamp-3 whitespace-pre-line text-sm text-slate-600">{p.description}</p>}
       {shop.shopMode==="affiliate"&&shop.affiliateDisclosure&&<p className="my-2 text-xs text-slate-600">{shop.affiliateDisclosure}</p>}
       <div className="flex flex-wrap gap-2 text-sm">{!shared&&<button type="button" className="rounded-lg border px-3 py-2" onClick={()=>editInStudio(p)}>{t('Edit in Creator Studio')}</button>}
-        {shop.shopMode==="personal"&&<a className="rounded-lg border px-3 py-2" href={productPath(p.id,publicSlug,snapshot)}>{t("View Product")}</a>}
-        {shop.shopMode==="personal"&&!shared&&<button type="button" className="rounded-lg border px-3 py-2" onClick={async()=>{try{const response=await fetch("/api/shops",{method:"POST",headers:{"Content-Type":"application/json",...shopHeaders(localStorage)},body:JSON.stringify(shop)});if(!response.ok)throw Error();const result=await response.json();setShareTarget({url:productShareUrl(productPath(p.id,result.slug)),title:p.name,product:true});}catch{setStatus("Publish your shop to create a shareable product link.");}}}>{t("Share Product")}</button>}
+        {landingEnabled(shop.shopMode,p)&&<a className="rounded-lg border px-3 py-2" href={productDestination(p,shop.shopMode,publicSlug||(p.importSourceUrl!==undefined?publishedSlug:undefined),snapshot)}>{t("View Product")}</a>}
+        <button type="button" className="rounded-lg border px-3 py-2" onClick={()=>void share(p)}>{t('Share Product')}</button>
+        {landingEnabled(shop.shopMode,p)&&<button type="button" disabled={publishing} className="rounded-lg border px-3 py-2" onClick={()=>void copyFunnelLink(p)}>{t('Copy Funnel Link')}</button>}
         {shop.shopMode==="personal"&&<button type="button" className={button} onClick={()=>{changeCart(p.id,1);if(p.variants?.length)setCartOpen(true);}}>{t("Add to Cart")}</button>}
         {shop.shopMode==="personal"&&shop.escrowEnabled!==false&&<button type="button" className={button} onClick={()=>setCheckout({product:p,details:""})}>{t("Pay with USDC / USDT")}</button>}
         {shop.shopMode==="affiliate"&&p.url&&<a className={button} href={safeUrl(p.url)} target="_blank" rel="noopener noreferrer sponsored">{t("View Deal / Buy Now")}</a>}
@@ -439,7 +521,7 @@ export default function ShopBuilder({isSharedBuyerView=false,initialShop,publicS
         {shop.shopMode==="personal"&&shop.phone.replace(/\D/g,"")&&<a className="rounded-lg border px-3 py-2" href={"https://wa.me/"+shop.phone.replace(/\D/g,"")+"?text="+encodeURIComponent(t("I would like to order")+" "+p.name+" "+p.price)} target="_blank" rel="noopener noreferrer">{t("Order via WhatsApp")}</a>}
         {!shared&&<button className="rounded-lg border px-3 py-2" onClick={()=>createPost(p)}>{t("Create Social Post")}</button>}
         {!shared&&!preview&&<button className="rounded-lg border px-3 py-2" onClick={()=>{setEditing(p);setPhoto("");setImageNotice(isAmazonCdnImage(p.image)||p.images?.some(isAmazonCdnImage)||false);setAdding(true);setTimeout(()=>document.getElementById("shop-product-form")?.scrollIntoView({behavior:"smooth"}),0);}}>{t("Edit Product")}</button>}
-        {!shared&&!preview&&<button className="rounded-lg border px-3 py-2" onClick={()=>updateProducts(shop.products.filter(item=>item.id!==p.id))}>{t("Remove")}</button>}
+        {!shared&&!preview&&<button type="button" disabled={publishing} className="rounded-lg border px-3 py-2" onClick={()=>{setSelectedProducts([p.id]);confirmRemoval('selected');}}>{t("Remove")}</button>}
       </div>
     </article>)}</div>
 </>)}

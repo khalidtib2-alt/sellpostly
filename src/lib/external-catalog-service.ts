@@ -21,8 +21,9 @@ export async function commitExternalCatalog(
 ) {
   if (!/^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i.test(id)) throw new ShopError('SHOP_NOT_FOUND',404);
   for (let attempt=0;attempt<4;attempt++) {
-    const [row] = await query(`SELECT id,slug,name,store_mode,shop_type,niche_name,catalog,affiliate_catalog,personal_catalog
-      FROM shops WHERE id=$1::uuid AND owner_key=$2 AND deleted_at IS NULL`,[id,owner]);
+    const [row] = await query(`SELECT id,slug,name,store_mode,shop_type,niche_name,published,catalog,affiliate_catalog,personal_catalog
+      FROM shops WHERE id=$1::uuid AND owner_key=$2 AND deleted_at IS NULL
+      AND (store_mode='general' OR seller_effective_plan(owner_key)='pro')`,[id,owner]);
     if (!row || (row.store_mode === 'niche' && mode && mode !== row.shop_type)) throw new ShopError('SHOP_NOT_FOUND',404);
     const activeMode = row.catalog?.shopMode === 'personal' ? 'personal' : 'affiliate';
     const targetMode: ShopMode = row.store_mode === 'niche' ? row.shop_type : mode || activeMode;
@@ -34,17 +35,18 @@ export async function commitExternalCatalog(
     const existing = validateShop(catalog);
     const result = catalogAdditions(existing.products,items,targetMode,skipDuplicates);
     const products = validateShop({...existing,products:result.products}).products;
-    if (!products.length) return {...result,products,shopId:id};
+    if (!products.length && (row.published || !result.skippedCount)) return {...result,products,shopId:id,slug:String(row.slug)};
     const next = {...catalog,products:[...catalog.products,...products]};
     const updated = await query(`UPDATE shops SET ${column}=$3::jsonb,
       catalog=CASE WHEN coalesce(catalog->>'shopMode','affiliate')=$6 OR catalog='{}'::jsonb THEN $3::jsonb ELSE catalog END,
-      updated_at=now() WHERE id=$1::uuid AND owner_key=$2 AND deleted_at IS NULL
+      published=true,updated_at=now() WHERE id=$1::uuid AND owner_key=$2 AND deleted_at IS NULL
+      AND (store_mode='general' OR seller_effective_plan(owner_key)='pro')
       AND ${column} IS NOT DISTINCT FROM $4::jsonb AND catalog IS NOT DISTINCT FROM $5::jsonb RETURNING ${column} AS saved_catalog`,
     [id,owner,JSON.stringify(next),row[column] == null ? null : JSON.stringify(row[column]),JSON.stringify(row.catalog),targetMode]);
     if (updated.length) {
       const importedIds = new Set(products.map(product => product.id));
       const saved = validateShop(updated[0].saved_catalog).products.filter(product => importedIds.has(product.id));
-      return {...result,products:saved,shopId:id};
+      return {...result,products:saved,shopId:id,slug:String(row.slug)};
     }
   }
   throw new ShopError('IMPORT_CONFLICT',409);

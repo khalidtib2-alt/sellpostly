@@ -320,7 +320,7 @@ nav a[aria-current='page'] {border-radius:.35rem;text-decoration:underline;text-
 @media(prefers-reduced-motion:reduce){.social-brand[data-brand]{transition:none;}}
 
 /* Photographic stage: discrete generated camera views with small perspective interpolation. */
-.shop-logo-card{position:relative;margin-block-start:24px;padding-block-start:20px;overflow:visible;isolation:isolate;}
+.shop-logo-card{position:relative;margin-block-start:24px;padding-block-start:24px;overflow:visible;isolation:isolate;}
 .shop-logo-editor{min-width:0;margin-block-start:12px;padding:20px;border:1px solid #ffffff1a;border-radius:16px;background:#0f172ae6;color:#fff;overflow:visible;}
 .shop-logo-editor legend{position:static;float:none;margin:0;padding:0 8px;font-size:18px;line-height:1.5;font-weight:800;color:#fff;transform:none;}
 .shop-logo-editor input:not([type=file]){background:#1e293b;color:#fff;border-color:#ffffff26;font-size:16px;}.shop-logo-editor input::placeholder{color:#94a3b8;}.shop-logo-editor p{color:#cbd5e1;}

@@ -1,3 +1,4 @@
+import type {Product, ShopMode} from './shop-data';
 import {appUrl} from '../../lib/public-url';
 export function productShareUrl(path:string){
  let base='https://sellpostly.vercel.app';
@@ -7,6 +8,14 @@ export function productShareUrl(path:string){
 export function productPath(id:string,slug?:string,snapshot?:string){
  const path=slug?'/s/'+encodeURIComponent(slug)+'/product/'+encodeURIComponent(id):'/shop/p/'+encodeURIComponent(id);
  return path+(!slug&&snapshot?'?'+new URLSearchParams({s:snapshot}):'');
+}
+export function landingEnabled(mode:ShopMode, product:Pick<Product,'enableLandingPage'>) {
+ return mode==='personal'||product.enableLandingPage===true;
+}
+export function productDestination(product:Pick<Product,'id'|'enableLandingPage'>,mode:ShopMode,slug?:string,snapshot?:string){
+ if(slug&&landingEnabled(mode,product))return '/lp/'+encodeURIComponent(slug)+'/'+encodeURIComponent(product.id);
+ const path=productPath(product.id,slug,snapshot);
+ return slug&&mode==='affiliate'?path+'?type=affiliate':path;
 }
 export function legacyCartStorageKey(slug?:string,snapshot?:string){
  let hash=2166136261;for(const char of snapshot||'')hash=Math.imul(hash^char.charCodeAt(0),16777619);

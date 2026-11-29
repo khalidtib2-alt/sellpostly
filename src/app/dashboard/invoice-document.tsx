@@ -1,4 +1,5 @@
 'use client';
+import ShopLogo from '../shop/shop-logo';
 import {useLanguage} from '../language-context';
 import {officeMessage,officePayment} from './back-office-messages';
 import {officeMoney,type Sale} from './back-office-data';
@@ -8,18 +9,19 @@ export type Invoice={sale:Sale;paid:boolean;hideBrand:boolean;seller:{name:strin
 export default function InvoiceDocument({invoice}:{invoice:Invoice}){
  const {language}=useLanguage(),tr=(key:Parameters<typeof officeMessage>[1])=>officeMessage(language,key);
  const {sale,seller,paid,hideBrand}=invoice,buyer=sale.details.buyer,items=sale.details.items||[];
+ const payment=paymentLabel(sale);
  const money=(value:string)=>officeMoney(language,value,sale.coin);
  const subtotal=items.length?items.reduce((sum,item)=>sum+moneyUnits(item.line_total),BigInt(0)):moneyUnits(sale.gross_amount)-moneyUnits(sale.shipping_amount)+moneyUnits(sale.discount_amount);
  return <article className="invoice-print mx-auto max-w-4xl rounded-xl border bg-white p-6 text-slate-900 sm:p-10">
   <div className="grid gap-6 border-b pb-6 sm:grid-cols-2">
-   <div>{seller.logo&&<img src={seller.logo} alt={seller.name} className="mb-3 h-16 max-w-40 object-contain"/>}<h1 className="text-2xl font-black">{seller.name}</h1>
+   <div className="order-2 sm:order-1"><ShopLogo logo={seller.logo} name={seller.name} className="mb-3"/><p className="text-2xl font-black">{seller.name}</p>
     {seller.email&&<p dir="auto">{seller.email}</p>}{seller.phone&&<p dir="auto">{seller.phone}</p>}
     {seller.slug&&<a href={'/s/'+encodeURIComponent(seller.slug)+'/personal'} className="text-sm underline">/s/{seller.slug}/personal</a>}
    </div>
-   <div className="sm:text-end"><h2 className="text-xl font-bold">{tr(sale.source==='manual'?'receipt':'invoice')}</h2>
+   <div className="order-1 sm:order-2 sm:text-end"><h1 className="text-xl font-bold">{tr('invoiceHeading')}</h1>
     <p>{tr('number')} <strong dir="ltr">{sale.invoice_number}</strong></p>
     <p>{new Intl.DateTimeFormat(language,{dateStyle:'long',timeZone:'UTC'}).format(new Date(sale.created_at))}</p>
-    <p>{officePayment(language,paymentLabel(sale))} · {tr(isReturned(sale)?'returned':paid?'paid':sale.payment_method==='COD'?'cod':'unpaid')}</p>
+    <p>{tr('paymentLabel')}{': '}{officePayment(language,payment)} · {tr('statusLabel')}{': '}{tr(isReturned(sale)?'returned':paid?'paid':payment==='COD'?'pendingStatus':'unpaid')}</p>
    </div>
   </div>
   <div className="my-6"><h3 className="font-bold">{tr('billTo')}</h3><p dir="auto">{buyer?.name||'—'}</p>

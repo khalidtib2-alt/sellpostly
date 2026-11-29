@@ -1,3 +1,7 @@
 import type { NextConfig } from 'next';
-const config:NextConfig={outputFileTracingIncludes:{'/**/*':['./src/db/schema.sql']}};
+const config:NextConfig={async headers(){
+ return [{source:'/lp/:slug/:productId',headers:[
+  {key:'CDN-Cache-Control',value:'public, max-age=60, stale-while-revalidate=30'},
+ ]}];
+},outputFileTracingIncludes:{'/**/*':['./src/db/schema.sql']}};
 export default config;

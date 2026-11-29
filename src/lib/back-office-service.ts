@@ -170,7 +170,7 @@ export async function readInvoice(owner:string,id:string,query:Query=run){
  if(!row)throw new ApiError('ORDER_NOT_FOUND_OR_NOT_ELIGIBLE',404);
  const sale=row as Sale,shop=validateShop(row.catalog),snapshot=row.invoice_seller;
  return {sale,paid:isPaid(sale),hideBrand:(await backOfficePlan(owner,query))==='b2b',
-  seller:{name:snapshot?.name||shop.name||row.store_name,logo:safeImage(snapshot?.logo||shop.logo||row.logo||''),
+  seller:{name:snapshot?.name||shop.name||row.store_name,logo:safeImage(row.catalog?.logo??row.logo??snapshot?.logo??''),
    email:snapshot?.email||shop.sellerEmail||row.seller_email||'',phone:snapshot?.phone||shop.phone||'',slug:snapshot?.slug||row.slug}};
 }
 

@@ -124,7 +124,8 @@ test('commit checks ownership, skips normalized duplicates and writes only the s
     assert.deepEqual(saved?.variantOptions,products[0].options);
     assert.equal(shops.find(shop=>shop.shopMode==='affiliate')?.products[0].url,products[0].sourceUrl);
     const [row] = await query('SELECT slug FROM shops WHERE id=$1',[id]);
-    assert.equal(await publicShop(row.slug,query),null);
+    assert.equal(result.slug,row.slug);
+    assert.equal((await publicShop(row.slug,query,'personal'))?.products[0].id,saved?.id);
     const niche = await createNicheShop('owner',{
       name:'Bags',customSlug:'niche-bags',shopMode:'personal',nicheName:'Handbags',externalCatalog:products,
     },query);

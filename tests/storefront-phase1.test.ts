@@ -55,7 +55,7 @@ test('buyer rendering enforces affiliate-only external CTA and personal product 
  for(const forbidden of ['Add to Cart','Pay with USDC','Cash on Delivery','Escrow Protected'])assert.ok(!affiliate.includes(forbidden),forbidden);
  const personal={...shop,refundPolicy:'7_day',deliveryTimeframe:'Delivery within 2-3 business days',shopMode:'personal'};
  const storefront=render(Store,{initialShop:personal,isSharedBuyerView:true,publicSlug:'seller'});
- assert.ok(storefront.includes("/s/seller/product/owned"));assert.match(storefront,/Add to Cart/);assert.match(storefront,/Cash on Delivery/);
+ assert.ok(storefront.includes("/lp/seller/owned"));assert.match(storefront,/Add to Cart/);assert.match(storefront,/Cash on Delivery/);
  const landing=render(Landing,{shop:personal,productId:'owned',slug:'seller'});assert.ok(landing.includes('/s/seller/personal')); 
  for(const expected of ['Pay with USDC','Cash on Delivery','Quantity','Open Fullscreen Image','Share Product'])assert.ok(landing.includes(expected),expected);
  assert.ok(!render(Landing,{shop,productId:'owned',slug:'seller'}).includes('Pay with USDC'));
