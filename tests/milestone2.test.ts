@@ -54,7 +54,8 @@ test('buyer and seller workflows enforce contact, ownership, holds and precise i
   await assert.rejects(pg.query("UPDATE orders SET status='released' WHERE id=$1",[order.id]));
   const held=await service.dashboard('owner',query);
   assert.equal(held.balances[0].gross_sales,'199.999998');
-  assert.equal(held.balances[0].total_commission,'10.000000');
+  assert.equal(Object.hasOwn(held.balances[0],'total_commission'),false);
+  assert.equal(Object.hasOwn(held.orders[0],'commission_amount'),false);
   assert.equal(held.balances[0].pending_escrow,'189.999998');
 
   await pg.query("INSERT INTO orders(shop_id,gross_amount,coin,network,status,tx_id,payment_verified_at) VALUES($1,100,'USDC','Polygon','released','historic1',now()-interval '10 days'),($1,20,'USDT','Base','released','historic2',now()-interval '10 days')",[shop.id]);

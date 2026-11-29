@@ -80,13 +80,12 @@ export const DASHBOARD_SQL=`WITH owned AS (SELECT id,slug,name,escrow_hold_days 
  buckets AS (SELECT coin,network FROM ord UNION SELECT coin,network FROM pay),
  balances AS (SELECT b.coin,b.network,
  (SELECT coalesce(sum(gross_amount),0)::text FROM ord WHERE coin=b.coin AND network=b.network AND status IN ('held','released','disputed')) AS gross_sales,
- (SELECT coalesce(sum(commission_amount),0)::text FROM ord WHERE coin=b.coin AND network=b.network AND status IN ('held','released','disputed')) AS total_commission,
  (SELECT coalesce(sum(net_amount),0)::text FROM ord WHERE coin=b.coin AND network=b.network AND status IN ('held','disputed')) AS pending_escrow,
  ((SELECT coalesce(sum(net_amount),0) FROM ord WHERE coin=b.coin AND network=b.network AND status='released' AND (escrow_release_at<=now() OR force_released_at IS NOT NULL))-(SELECT coalesce(sum(amount),0) FROM pay WHERE coin=b.coin AND network=b.network AND status IN ('pending','approved','paid')))::text AS available_balance,
  (SELECT coalesce(sum(amount),0)::text FROM pay WHERE coin=b.coin AND network=b.network AND status='paid') AS total_redeemed
  FROM buckets b)
  SELECT (SELECT row_to_json(s) FROM owned s) AS shop,
  coalesce((SELECT json_agg(b ORDER BY coin,network) FROM balances b),'[]') AS balances,
- coalesce((SELECT json_agg(json_build_object('id',id,'gross_amount',gross_amount::text,'commission_amount',commission_amount::text,'net_amount',net_amount::text,'coin',coin,'network',network,'status',status,'tx_id',tx_id,'escrow_hold_days',escrow_hold_days,'escrow_release_at',escrow_release_at,'force_released_at',force_released_at,'payment_verified_at',payment_verified_at,'created_at',created_at,'details',details,'payment_method',payment_method,'escrow_status',escrow_status) ORDER BY created_at DESC,id) FROM all_ord),'[]') AS orders,
+ coalesce((SELECT json_agg(json_build_object('id',id,'gross_amount',gross_amount::text,'net_amount',net_amount::text,'coin',coin,'network',network,'status',status,'tx_id',tx_id,'escrow_hold_days',escrow_hold_days,'escrow_release_at',escrow_release_at,'force_released_at',force_released_at,'payment_verified_at',payment_verified_at,'created_at',created_at,'details',details,'payment_method',payment_method,'escrow_status',escrow_status) ORDER BY created_at DESC,id) FROM all_ord),'[]') AS orders,
  coalesce((SELECT json_agg(json_build_object('id',id,'amount',amount::text,'coin',coin,'network',network,'wallet',wallet,'status',status,'tx_id',tx_id,'created_at',created_at) ORDER BY created_at DESC,id) FROM pay),'[]') AS payouts`;
 export async function dashboard(ownerKey:string,query:Query=run,shopId?:string){if(shopId&&!/^[0-9a-f-]{36}$/i.test(shopId))throw new ApiError('SHOP_NOT_FOUND',404);return (await query(DASHBOARD_SQL,[ownerKey,shopId||null]))[0];}

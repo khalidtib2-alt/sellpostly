@@ -90,6 +90,9 @@ test('funnel renders a self-aligned media column with the video, highlights and 
   return parseHTML(html).document;
  }
  const doc=render('https://media.example/demo.webm'),media=doc.querySelector('.product-funnel-media');
+ const heading=doc.querySelector('.product-funnel-sales h1');
+ for(const className of ['text-2xl','sm:text-3xl','font-bold','leading-snug'])assert.ok(heading.classList.contains(className));
+ assert.ok(!heading.classList.contains('sm:text-5xl'));
  assert.ok(media.classList.contains('self-start'));
  assert.equal(media.querySelector('video').getAttribute('src'),'https://media.example/demo.webm');
  assert.match(media.querySelector('.product-key-highlights').textContent,/Adjustable strap/);
