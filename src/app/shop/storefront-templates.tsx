@@ -33,7 +33,11 @@ export function StorefrontProducts({shop,products,slug,snapshot,onAdd,onPay,onCo
  const title=(p:Product)=>p.id.startsWith('sample-')&&p.name in translations?t(p.name as Message):p.name;
  return <><div className={(affiliate?'editorial-products':'boutique-products')+' grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4'}>{products.map((p,index)=>{
   const identity=extractProductIdentity(p.identityOverride||p.name,p.category),amazon=affiliate&&isAmazonDestination(p.url),restricted=affiliate&&amazonAffiliateProduct(p),discount=restricted?null:dealDiscount(p),soldOut=p.stock===0,highlights=productHighlights(p.keyHighlights?.length?p.keyHighlights.join('\n'):p.description),stockPhoto=stockMetadata(p.stockPhoto,p.image);
-  return <article id={'product-'+p.id} key={p.id} className={affiliate?'editorial-product'+(stockPhoto?' has-representative-photo':''):'boutique-product'}>
+  const funnelHref=affiliate&&slug&&landingEnabled(shop.shopMode,p)?productDestination(p,shop.shopMode,slug):undefined;
+  return <article id={'product-'+p.id} key={p.id} className={affiliate?'editorial-product'+(stockPhoto?' has-representative-photo':'')+(funnelHref?' cursor-pointer':''):'boutique-product'}
+   onClick={funnelHref?event=>{
+    if(event.target instanceof Element&&!event.target.closest('a,button,input,label,textarea,select'))location.assign(funnelHref);
+   }:undefined}>
    <div className="store-card-visual aspect-[4/3] max-h-56 w-full"><span className="store-card-number">{String(index+1).padStart(2,'0')} / {t(affiliate?'THE EDIT':'COLLECTION')}</span>
     {affiliate&&!landingEnabled(shop.shopMode,p)?<div className="store-photo-frame h-full w-full">{p.image&&<img className="h-full w-full object-contain object-center" src={p.image} alt={title(p)} loading="lazy"/>}</div>:<a href={productDestination(p,shop.shopMode,slug,snapshot)} className="store-photo-frame h-full w-full" aria-label={title(p)}>{p.image&&<img className="h-full w-full object-contain object-center" src={p.image} alt={title(p)} loading="lazy"/>}</a>}
     {p.aiGeneratedImage&&<span className="studio-cover-caption">{t('Representative AI image — not the exact branded product.')}</span>}{discount&&<span className="store-deal-badge">-{discount}%</span>}{!restricted&&p.badge&&p.badge!=='none'&&<span className="store-feature-badge">{t(p.badge==='hot'?'Hot':p.badge==='sale'?'Sale':p.badge==='limited'?'Limited':'New')}</span>}{!affiliate&&<button className="store-quick-view" type="button" onClick={()=>setQuick(p)}><Eye size={16}/>{t('Quick View')}</button>}

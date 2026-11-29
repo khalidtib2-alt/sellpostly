@@ -1,4 +1,9 @@
 export const translations = {
+  "Enable Warm-Up Landing Page (/lp)": {"fr":"Activer la page de présentation (/lp)","es":"Activar la página de presentación (/lp)","ar":"تفعيل صفحة التمهيد للشراء (/lp)"},
+  "Product Video URL (MP4, WebM, YouTube, or TikTok)": {"fr":"URL de la vidéo du produit (MP4, WebM, YouTube ou TikTok)","es":"URL del vídeo del producto (MP4, WebM, YouTube o TikTok)","ar":"رابط فيديو المنتج (MP4 أو WebM أو YouTube أو TikTok)"},
+  "Save Video & Landing Page": {"fr":"Enregistrer la vidéo et la page de présentation","es":"Guardar el vídeo y la página de presentación","ar":"حفظ الفيديو وصفحة التمهيد للشراء"},
+  "Product video and landing page saved.": {"fr":"La vidéo et la page de présentation ont été enregistrées.","es":"Se guardaron el vídeo y la página de presentación.","ar":"تم حفظ فيديو المنتج وصفحة التمهيد للشراء."},
+  "Could not save the product video or landing page. Try again.": {"fr":"Impossible d’enregistrer la vidéo ou la page de présentation. Réessayez.","es":"No se pudo guardar el vídeo o la página de presentación. Inténtalo de nuevo.","ar":"تعذر حفظ فيديو المنتج أو صفحة التمهيد للشراء. حاول مرة أخرى."},
   "Seller navigation": {"fr":"Navigation vendeur","es":"Navegación del vendedor","ar":"روابط البائع"},
   "Back to Shop Builder": {"fr":"Retour à l’éditeur de boutique","es":"Volver al editor de la tienda","ar":"العودة إلى محرّر المتجر"},
   "Dashboard": {"fr":"Tableau de bord","es":"Panel de control","ar":"لوحة التحكم"},

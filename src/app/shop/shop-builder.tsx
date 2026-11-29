@@ -4,8 +4,9 @@ import ShopLogo from './shop-logo';
 import {saveLogo} from './save-shop-logo';
 import {storeCurrencies,storeCurrency} from './store-currency';
 import ProductEditorShell from './product-editor-shell';
+import ProductMediaFields from './product-media-fields';
 import ShopLogoEditor from './shop-logo-editor';
-import {saveShopDraft,publishShopDraft} from '../../lib/shop-publishing';
+import {saveShopDraft,publishShopDraft,publishShopCatalog} from '../../lib/shop-publishing';
 import PublishControls,{type PublishState} from './publish-controls';
 import {StorefrontVisit} from './storefront-visit';
 import CategoryManager from './category-manager';
@@ -70,7 +71,8 @@ function mergeSavedProductFields(draft:Shop,server:Shop,discardEdits=false):Shop
   const saved=current.get(product.id);
   if(!saved)return product;
   const currentVideo=saved.videoUrl||saved.videoUrlSaved?{...product,videoUrl:saved.videoUrl,videoUrlSaved:saved.videoUrlSaved,promo_video_url:saved.promo_video_url}:product;
-  return draft.shopMode!=='personal'||(product.inventoryEdit&&!discardEdits)?currentVideo:{...currentVideo,stock:saved.stock,variants:saved.variants,inventoryVersion:saved.inventoryVersion,inventoryEdit:undefined};
+  if(draft.shopMode==='affiliate')return {...currentVideo,enableLandingPage:saved.enableLandingPage};
+  return product.inventoryEdit&&!discardEdits?currentVideo:{...currentVideo,stock:saved.stock,variants:saved.variants,inventoryVersion:saved.inventoryVersion,inventoryEdit:undefined};
  })};
 }
 export default function ShopBuilder({isSharedBuyerView=false,initialShop,publicSlug,verifiedStore=false,workspace='products'}:{workspace?:'products'|'settings';isSharedBuyerView?:boolean;initialShop?:Shop;publicSlug?:string;verifiedStore?:boolean}){
@@ -232,7 +234,7 @@ export default function ShopBuilder({isSharedBuyerView=false,initialShop,publicS
     }finally{setPublishing(false);}
   }
   async function share(product?:Product){
-    if(!shared&&product&&product.importSourceUrl!==undefined&&publishedSlug){setShareTarget({url:productShareUrl(productDestination(product,shop.shopMode,publishedSlug)),title:product.name,product:true});return;}
+    if(!shared&&product&&publishedSlug&&(product.importSourceUrl!==undefined||(shop.shopMode==='affiliate'&&landingEnabled('affiliate',product)))){setShareTarget({url:productShareUrl(productDestination(product,shop.shopMode,publishedSlug)),title:product.name,product:true});return;}
     if(publicSlug||snapshot){setShareTarget({url:product?(publicSlug&&landingEnabled(shop.shopMode,product)?productShareUrl(productDestination(product,shop.shopMode,publicSlug)):cardShareUrl(shop.shopMode,product.id,publicSlug,snapshot)):productShareUrl(publicSlug?storePath(publicSlug,shop.shopMode):'/shop?'+new URLSearchParams({s:snapshot!})),title:product?.name||shop.name,product:!!product});return;}
     try{
       const response=await fetch("/api/shops",{method:"POST",headers:{"Content-Type":"application/json",...shopHeaders(localStorage)},body:JSON.stringify(shop)});
@@ -326,7 +328,7 @@ export default function ShopBuilder({isSharedBuyerView=false,initialShop,publicS
     setPublishing(true);
     try{
       const current=shopRef.current;
-      const slug=product.importSourceUrl!==undefined&&publishedSlug&&current.shopMode==='personal'?publishedSlug:(await publishShopDraft(current,localStorage)).slug;
+      const slug=publishedSlug&&(current.shopMode==='affiliate'||product.importSourceUrl!==undefined)?publishedSlug:(await publishShopDraft(current,localStorage)).slug;
       setPublishedSlug(slug);
       await navigator.clipboard.writeText(productShareUrl(productDestination(product,current.shopMode,slug)));
       setStatus('Copied!');
@@ -374,37 +376,78 @@ export default function ShopBuilder({isSharedBuyerView=false,initialShop,publicS
   useEffect(()=>{if(activeFilter!==filter)setFilter(activeFilter);},[activeFilter,filter]);
   function resolveCategory(value:string){const clean=cleanCategory(value);return options.find(c=>categoryKey(c)===categoryKey(clean)||categoryKey(label(c))===categoryKey(clean))||clean;}
   function addDraftCategory(){const input=document.querySelector<HTMLInputElement>('#shop-product-form input[name="category"]');const name=resolveCategory(input?.value||draftCategory);if(options.some(c=>categoryKey(c)===categoryKey(name))){setStatus('This category already exists.');return;}try{setShop(current=>addCustomCategory(current,name));setDraftCategory(name);if(input)input.value=name;setStatus('Category added.');}catch{setStatus('Enter a category name.');}}
-  async function saveProduct(product:Product,publish:boolean){
+  function readProductVideo(form:HTMLFormElement,data:FormData){
+    const value=String(data.get('videoUrl')||'').trim(),video=promoVideo(value);
+    if(value&&!video){
+      const input=form.elements.namedItem('videoUrl') as HTMLInputElement;
+      input.setCustomValidity(t('Use a supported HTTPS video link.'));
+      input.reportValidity();
+      return undefined;
+    }
+    return video?.url||'';
+  }
+
+  async function saveProduct(product:Product,publish:boolean,previous=editing){
     if(publishing)return;
     const target=shopRef.current;
     setVideoSaveFailed(false);
-    const previousVideo=editing&&productVideo(editing)?.url||'';
-    const videoChanged=product.videoUrl!==previousVideo
-      || (!!product.videoUrl&&(!editing?.videoUrlSaved||product.enableLandingPage!==editing.enableLandingPage));
-    if(!publish&&editing&&videoChanged){
+    const affiliate=target.shopMode==='affiliate';
+    const landingChanged=affiliate&&(product.enableLandingPage===true)!==(previous?.enableLandingPage===true);
+    const previousVideo=previous&&productVideo(previous)?.url||'';
+    const mediaChanged=landingChanged||product.videoUrl!==previousVideo||(!!product.videoUrl&&!previous?.videoUrlSaved);
+    let publishFunnel=publish&&landingChanged;
+    if(!publish&&((previous&&mediaChanged)||landingChanged)){
       setPublishing(true);
       try{
-        const shopId=await catalogShopId(target);
+        const shopId=previous?await catalogShopId(target):undefined;
+        let savedOnline=false;
         if(shopId){
           const response=await fetch('/api/shops/products',{
             method:'PATCH',headers:{'Content-Type':'application/json',...shopHeaders(localStorage)},
             body:JSON.stringify({shopId,mode:target.shopMode,productId:product.id,videoUrl:product.videoUrl,enableLandingPage:product.enableLandingPage}),
           });
-          if(response.ok){product={...product,videoUrlSaved:true};setStatus('Product video saved.');}
+          if(response.ok){
+            const {slug}=await response.json();
+            product={...product,videoUrlSaved:true};
+            savedOnline=!!(target.customSlug||publishedSlug);
+            if(savedOnline&&shopSelection(shopRef.current)===shopSelection(target)){
+              setPublishedSlug(slug);
+              setStatus(affiliate?'Product video and landing page saved.':'Product video saved.');
+            }
+          }
           else if(response.status!==404||(await response.json()).error!=='PRODUCT_NOT_FOUND')throw Error('VIDEO_SAVE_FAILED');
         }
-      }catch{setVideoSaveFailed(true);return;}
+        publishFunnel=!savedOnline&&landingChanged&&product.enableLandingPage===true;
+      }catch{
+        if(previous===editing)setVideoSaveFailed(true);
+        else setStatus('Could not save the product video or landing page. Try again.');
+        return;
+      }
       finally{setPublishing(false);}
     }
     if(shopSelection(shopRef.current)!==shopSelection(target))return;
     const current=shopRef.current;
-    const products=editing?current.products.map(item=>item.id===editing.id?product:item):[...current.products,product];
-    const next=validateShop({...current,products});
+    const products=previous?current.products.map(item=>item.id===previous.id?product:item):[...current.products,product];
+    const next=validateShop({...current,products:publishFunnel?products.map(item=>item.id===product.id?{...item,videoUrlSaved:true}:item):products});
+    if(publishFunnel){
+      setPublishing(true);
+      try{
+        const {slug}=await publishShopCatalog(next,localStorage);
+        if(shopSelection(shopRef.current)!==shopSelection(target))return;
+        setPublishedSlug(slug);
+        publishedSnapshot.current=JSON.stringify(next);
+        setStatus('Product video and landing page saved.');
+      }catch{
+        if(previous===editing)setVideoSaveFailed(true);
+        else setStatus('Could not save the product video or landing page. Try again.');
+        return;
+      }finally{setPublishing(false);}
+    }
     shopRef.current=next;
     setShop(next);
     if(filter!=='All'&&!products.some(p=>categoryKey(p.category)===categoryKey(filter)))setFilter('All');
-    setEditing(null);setAdding(false);setPhoto('');
-    if(publish)await publishLive(next);
+    if(previous===editing){setEditing(null);setAdding(false);setPhoto('');}
+    if(publish&&!publishFunnel)await publishLive(next);
   }
 
   const matches=shop.products.filter(p=>(shop.storeMode==='niche'||activeFilter==="All"||categoryKey(p.category)===categoryKey(activeFilter)) && (genderFilter==="all"||p.gender===genderFilter) && (p.name+" "+p.category+" "+p.source).toLocaleLowerCase().includes(search.toLocaleLowerCase()));
@@ -479,13 +522,8 @@ export default function ShopBuilder({isSharedBuyerView=false,initialShop,publicS
       const get=(key:string)=>String(data.get(key)||"").trim();
 
 
-      const videoUrl=get('videoUrl'),video=promoVideo(videoUrl);
-      if(videoUrl&&!video){
-        const input=form.elements.namedItem('videoUrl') as HTMLInputElement;
-        input.setCustomValidity(t('Use a supported HTTPS video link.'));
-        input.reportValidity();
-        return;
-      }
+      const videoUrl=readProductVideo(form,data);
+      if(videoUrl===undefined)return;
       const matrix=normalizeVariants(variants);
       if(shop.shopMode==='personal'&&matrix.length!==variants.length){setInventoryError('invalid');return;}
       setInventoryError(undefined);
@@ -494,11 +532,11 @@ export default function ShopBuilder({isSharedBuyerView=false,initialShop,publicS
       const inventoryEdit=shop.shopMode==='personal'&&changed?{
         id:crypto.randomUUID(),reason:get('inventoryReason')==='restock'?'restock' as const:'adjustment' as const,note:get('inventoryNote'),
       }:editing?.inventoryEdit;
-      const product:Product={rating:Number(get('rating'))||undefined,customerReviews:get('customerReviews').split(/\n/),videoUrl:video?.url||'',videoUrlSaved:editing?.videoUrlSaved||(data.has('publishProduct')&&!!editing&&!!productVideo(editing)),enableLandingPage:shop.shopMode==='personal'||data.has('enableLandingPage'),variants:matrix.length?matrix:undefined,inventoryEdit,inventoryVersion:editing?.inventoryVersion,importSourceUrl:editing?.importSourceUrl,variantOptions:editing?.variantOptions,createdAt:editing?.createdAt||new Date().toISOString(),aiGeneratedImage:draftAiImage,aiImagePrompt:draftAiPrompt,promoCaption:get("promoCaption"),keyHighlights:get("keyHighlights").split(/\n/).map(v=>v.trim()).filter(Boolean).slice(0,3),isDigital:draftDigital,digitalDeliveryNote:get("digitalDeliveryNote"),digitalDownloadUrl:get("digitalDownloadUrl"),promo_video_url:video?.url||'',amazonImageBlocked:shop.shopMode==='affiliate'&&draftAmazonBlocked,stockPhoto:draftStock,unbrandedQuery:unbrandedQuery(get("name"),get("category"),get("gender")),photoResolvedFor:draftStock?unbrandedQuery(get("name"),get("category"),get("gender")):undefined,editorialCover:undefined,identityOverride,stock,catalogMode:shop.shopMode,id:editing?.id || crypto.randomUUID(),name:get("name"),price:get("price"),compareAtPrice:get("compareAtPrice"),dealTag:get("dealTag").slice(0,80),badge:get("badge") as DealBadge,category:resolveCategory(get("category"))||"Top Deals",gender:normalizeGender(get("gender")),image:shop.shopMode==='affiliate'?affiliateImage(photo||safeImage(get("image")),get("category"),identityOverride||get("name"),editorCover,get('gender'),get('url'),draftAmazonBlocked):photo||safeImage(get("image")),url:safeUrl(get("url")),source:get("source"),images:get("images").split(/\n/).filter(value=>value.trim()).map(value=>shop.shopMode==='affiliate'?affiliateImage(safeImage(value),get("category"),identityOverride||get("name"),undefined,get("gender"),get("url")):safeImage(value)).filter(Boolean).slice(0,editing?.importSourceUrl!==undefined||editing?.variantOptions!==undefined?catalogImageLimit:8),description:get("description").slice(0,4000)};
+      const product:Product={rating:Number(get('rating'))||undefined,customerReviews:get('customerReviews').split(/\n/),videoUrl,videoUrlSaved:editing?.videoUrlSaved||(data.has('publishProduct')&&!!editing&&!!productVideo(editing)),enableLandingPage:shop.shopMode==='personal'||data.has('enableLandingPage'),variants:matrix.length?matrix:undefined,inventoryEdit,inventoryVersion:editing?.inventoryVersion,importSourceUrl:editing?.importSourceUrl,variantOptions:editing?.variantOptions,createdAt:editing?.createdAt||new Date().toISOString(),aiGeneratedImage:draftAiImage,aiImagePrompt:draftAiPrompt,promoCaption:get("promoCaption"),keyHighlights:get("keyHighlights").split(/\n/).map(v=>v.trim()).filter(Boolean).slice(0,3),isDigital:draftDigital,digitalDeliveryNote:get("digitalDeliveryNote"),digitalDownloadUrl:get("digitalDownloadUrl"),promo_video_url:videoUrl,amazonImageBlocked:shop.shopMode==='affiliate'&&draftAmazonBlocked,stockPhoto:draftStock,unbrandedQuery:unbrandedQuery(get("name"),get("category"),get("gender")),photoResolvedFor:draftStock?unbrandedQuery(get("name"),get("category"),get("gender")):undefined,editorialCover:undefined,identityOverride,stock,catalogMode:shop.shopMode,id:editing?.id || crypto.randomUUID(),name:get("name"),price:get("price"),compareAtPrice:get("compareAtPrice"),dealTag:get("dealTag").slice(0,80),badge:get("badge") as DealBadge,category:resolveCategory(get("category"))||"Top Deals",gender:normalizeGender(get("gender")),image:shop.shopMode==='affiliate'?affiliateImage(photo||safeImage(get("image")),get("category"),identityOverride||get("name"),editorCover,get('gender'),get('url'),draftAmazonBlocked):photo||safeImage(get("image")),url:safeUrl(get("url")),source:get("source"),images:get("images").split(/\n/).filter(value=>value.trim()).map(value=>shop.shopMode==='affiliate'?affiliateImage(safeImage(value),get("category"),identityOverride||get("name"),undefined,get("gender"),get("url")):safeImage(value)).filter(Boolean).slice(0,editing?.importSourceUrl!==undefined||editing?.variantOptions!==undefined?catalogImageLimit:8),description:get("description").slice(0,4000)};
       if(shop.shopMode==='affiliate'&&(isAmazonCdnImage(get("image"))||get("images").split(/\n/).some(isAmazonCdnImage)))setStatus(amazonImageNotice);
       void saveProduct(product,data.has('publishProduct'));
     }}>
-      <label className="sm:col-span-2 font-semibold">{t("Product Video URL (MP4, YouTube, or TikTok)")}<input className={field} type="url" dir="ltr" name="videoUrl" maxLength={2048} defaultValue={editing?productVideo(editing)?.url||'':''} placeholder="https://www.youtube.com/shorts/..." onBlur={e=>{if(e.target.value&&!promoVideo(e.target.value)){e.target.setCustomValidity(t("Use a supported HTTPS video link."));}else e.target.setCustomValidity('');}} onChange={e=>e.target.setCustomValidity('')}/><span className="mt-2 block text-xs text-slate-600">{t("Use a direct MP4 or WebM file, or a YouTube or TikTok video link.")}</span></label>
+      <ProductMediaFields product={editing||undefined} affiliate={shop.shopMode==='affiliate'}/>
       {shop.storeMode==='niche'&&<input type="hidden" name="category" value={shop.nicheName||"Other"}/>}
       {(["Product Name","Price","Category","Image URL","Affiliate / Checkout URL"] as const).map((text,i)=>shop.storeMode==='niche'&&i===2?null:<Fragment key={text}><label>{t(text)}<input className={field} defaultValue={editing ? String(editing[["name","price","category","image","url"][i] as keyof Product]||"") : ""} name={["name","price","category","image","url"][i]} type={i===4?"url":"text"} onChange={e=>{if(i===4)setDraftUrl(e.target.value);if(i===0)setDraftTitle(e.target.value);if(i===2){setDraftCategory(e.target.value);if(e.target.value==='Digital Product')setDraftDigital(true);}}} onBlur={event=>{if(i===3){setDraftAiImage(false);setPhoto(safeImage(event.target.value));setEditorCover(undefined);setDraftStock(undefined);setDraftAmazonBlocked(false);}}} required={i===0||(i===4&&shop.shopMode==="affiliate")} maxLength={i===0?120:i===3?20000:2048} list={i===2?"shop-categories":undefined}/>{i===2&&<button type="button" className="mt-2 rounded-lg border px-3 py-1 text-xs font-semibold" onClick={addDraftCategory}>{t("Add Category")}</button>}</label>{i===0&&<div className="sm:col-span-2"><CopyAssistant getInput={productCopyInput} onGenerated={applyProductCopy}/></div>}{i===1&&<><label>{t("Original Price (Optional)")}<input className={field} name="compareAtPrice" placeholder="145 MAD" maxLength={50} defaultValue={editing?.compareAtPrice||""}/></label><label>{t("Deal / Rating Badge (Optional)")}<input className={field} name="dealTag" maxLength={80} defaultValue={editing?.dealTag||""} placeholder={t("Flash Deal • 4.6★ or 9.4K+ Sold")}/></label></>}</Fragment>)}
       {isAmazonDestination(draftUrl)&&<p role="status" className="rounded-xl bg-emerald-50 p-4 text-sm sm:col-span-2">{t(amazonImageNotice)}</p>}
@@ -516,7 +554,6 @@ export default function ShopBuilder({isSharedBuyerView=false,initialShop,publicS
       <label>{t("Deal Badge")}<select className={field} name="badge" defaultValue={editing?.badge||"none"}>{dealBadges.map(badge=><option key={badge} value={badge}>{t(badge==="none"?"None":badge==="hot"?"Hot":badge==="sale"?"Sale":badge==="limited"?"Limited":"New")}</option>)}</select></label>
       <label>{t('Customer rating (1–5)')}<input className={field} type="number" name="rating" min={1} max={5} step={0.1} defaultValue={editing?.rating}/></label>
       <label className="sm:col-span-2">{t('Customer reviews (one genuine review per line)')}<textarea className={field} name="customerReviews" rows={3} maxLength={2000} defaultValue={editing?.customerReviews?.join('\n')}/></label>
-      {shop.shopMode==='affiliate'&&<label className="sm:col-span-2 flex items-center gap-3"><input type="checkbox" name="enableLandingPage" defaultChecked={editing?.enableLandingPage}/>{t('Enable product landing page')}</label>}
       {shop.shopMode==='personal'&&<fieldset className="rounded-xl border p-4 sm:col-span-2"><label className="flex items-center gap-3 font-semibold"><input type="checkbox" checked={draftDigital} onChange={e=>setDraftDigital(e.target.checked)}/>{t('Digital Product')}</label><p className="my-3 text-sm text-slate-600">{t('Digital items need no shipping address. Access is released after payment verification or seller confirmation.')}</p>{draftDigital&&<><label className="block">{t('Post-payment Delivery Note')}<textarea name="digitalDeliveryNote" className={field} maxLength={2000} defaultValue={editing?.digitalDeliveryNote||''}/></label><label className="mt-4 block">{t('Private Download Link')}<input type="url" name="digitalDownloadUrl" pattern="https://.*" className={field} maxLength={2048} defaultValue={editing?.digitalDownloadUrl||''}/></label><p className="mt-3 text-xs text-slate-600">{t('Saved privately. Never put download secrets in the public product description.')}</p></>}</fieldset>}
       <label className="sm:col-span-2">{t("3 Key Highlights")}<textarea name="keyHighlights" className={field} rows={3} defaultValue={(editing?.keyHighlights||[]).join("\n")}/></label><label className="sm:col-span-2">{t("Social Promo Caption")}<textarea name="promoCaption" className={field} rows={3} maxLength={2000} defaultValue={editing?.promoCaption||""}/></label>
       <label className="sm:col-span-2">{t("Product Description")}<textarea className={field} name="description" rows={3} maxLength={4000} defaultValue={editing?.description||""}/></label>
@@ -528,7 +565,7 @@ export default function ShopBuilder({isSharedBuyerView=false,initialShop,publicS
         const reader=new FileReader();reader.onload=()=>{const img=new Image();img.onload=()=>{const c=document.createElement("canvas");const scale=Math.min(1,600/Math.max(img.width,img.height));c.width=img.width*scale;c.height=img.height*scale;c.getContext("2d")!.drawImage(img,0,0,c.width,c.height);setPhoto(c.toDataURL("image/jpeg",0.7));setEditorCover(undefined);setDraftStock(undefined);};img.src=String(reader.result);};reader.readAsDataURL(file);
       }}/></label>
       {shop.shopMode==='affiliate'&&<AffiliateImageEditor autoMatch={amazonAffiliateProduct({url:draftUrl,image:photo||editing?.image,amazonImageBlocked:draftAmazonBlocked})} title={draftTitle} category={draftCategory} gender={draftGender} override={identityOverride} onOverride={setIdentityOverride} selected={editorCover} stockPhoto={draftStock} onPhoto={value=>{setDraftAiImage(false);setDraftStock(value);setPhoto(value.url);const input=document.querySelector<HTMLInputElement>('#shop-product-form input[name="image"]');if(input)input.value=value.url;}} customImage={photo||editing?.image||''} onSelect={niche=>{setEditorCover(niche);const value=studioCover(niche||extractProductIdentity(identityOverride||draftTitle,draftCategory).visualNiche);setPhoto(value);const field=document.querySelector<HTMLInputElement>('#shop-product-form input[name="image"]');if(field)field.value=value;}}/>}
-      {videoSaveFailed&&<p role="alert" className="text-sm text-red-700 sm:col-span-2">{t('Could not save the product video. Try again.')}</p>}
+      {videoSaveFailed&&<p role="alert" className="text-sm text-red-700 sm:col-span-2">{t(shop.shopMode==='affiliate'?'Could not save the product video or landing page. Try again.':'Could not save the product video. Try again.')}</p>}
       <div className="flex flex-wrap gap-3 sm:col-span-2">
         <button type="submit" disabled={publishing} className={button}>{t('Save Product')}</button>
         <button type="submit" disabled={publishing} name="publishProduct" value="true" className="rounded-lg border px-4 py-2 font-semibold">{t('Save and Publish Catalog')}</button>
@@ -552,16 +589,25 @@ export default function ShopBuilder({isSharedBuyerView=false,initialShop,publicS
       <p className="my-4">{t(bulkAction==='all'?'Permanently remove every product in this catalog?':'Permanently remove the selected products?')} ({bulkAction==='all'?shop.products.length:selectedIds.length})</p>
       <div className="flex flex-wrap gap-3"><button type="button" disabled={publishing} className="rounded-lg border px-4 py-2" onClick={()=>bulkDialog.current?.close()}>{t('Close')}</button><button type="button" disabled={publishing} className="rounded-lg bg-red-700 px-4 py-2 text-white" onClick={()=>void removeProducts()}>{t(publishing?'Saving…':'Confirm removal')}</button></div>
     </dialog>
-    <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">{matches.slice(0,visible).map(p=><article key={p.id} data-clickable={landingEnabled(shop.shopMode,p)?'true':undefined} onClick={e=>{if(landingEnabled(shop.shopMode,p)&&!(e.target as HTMLElement).closest("a,button,input,textarea,select"))location.href=productDestination(p,shop.shopMode,publicSlug||(p.importSourceUrl!==undefined?publishedSlug:undefined),snapshot);}} className="overflow-hidden rounded-xl border border-slate-200 bg-white p-4">
+    <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">{matches.slice(0,visible).map(p=><article key={p.id} data-clickable={landingEnabled(shop.shopMode,p)?'true':undefined} onClick={e=>{if(landingEnabled(shop.shopMode,p)&&!(e.target as HTMLElement).closest("a,button,input,textarea,select,label,form"))location.href=productDestination(p,shop.shopMode,publicSlug||(shop.shopMode==='affiliate'||p.importSourceUrl!==undefined?publishedSlug:undefined),snapshot);}} className="overflow-hidden rounded-xl border border-slate-200 bg-white p-4">
       <div className={(shop.shopMode==="personal"?"cursor-pointer ":"")+"product-image-frame product-card-image aspect-[3/4] w-full bg-slate-200 flex items-center justify-center overflow-hidden rounded-xl"}>{p.image&&<img src={p.image} alt={p.name} className="h-full w-full object-cover object-top" onError={e=>{e.currentTarget.style.display="none";}}/>}</div>
       <label className="my-2 flex items-center gap-2"><input type="checkbox" disabled={publishing} checked={selectedProducts.includes(p.id)} onChange={event=>setSelectedProducts(ids=>event.target.checked?[...ids,p.id]:ids.filter(id=>id!==p.id))}/>{t('Select Product')}<span className="sr-only"> {p.name}</span></label>
-      <p className="mt-3 text-xs text-emerald-800">{p.source}</p><h2 className="text-xl font-bold">{landingEnabled(shop.shopMode,p)?<a href={productDestination(p,shop.shopMode,publicSlug||(p.importSourceUrl!==undefined?publishedSlug:undefined),snapshot)} className="hover:underline">{p.id.startsWith("sample-")?t(p.name as Message):p.name}</a>:p.id.startsWith("sample-")?t(p.name as Message):p.name}</h2><ProductPrice product={p} mode={shop.shopMode}/>{p.badge&&p.badge!=="none"&&<span className="mb-2 inline-block rounded-full bg-emerald-50 px-3 py-1 text-xs font-semibold">{t(p.badge==="hot"?"Hot":p.badge==="sale"?"Sale":p.badge==="limited"?"Limited":"New")}</span>}{p.gender!=="unisex"&&<span className="mb-2 inline-block rounded-full bg-slate-50 px-3 py-1 text-xs">{t(p.gender==="men"?"Men":p.gender==="kids"?"Kids":"Women")}</span>}
+      <p className="mt-3 text-xs text-emerald-800">{p.source}</p><h2 className="text-xl font-bold">{landingEnabled(shop.shopMode,p)?<a href={productDestination(p,shop.shopMode,publicSlug||(shop.shopMode==='affiliate'||p.importSourceUrl!==undefined?publishedSlug:undefined),snapshot)} className="hover:underline">{p.id.startsWith("sample-")?t(p.name as Message):p.name}</a>:p.id.startsWith("sample-")?t(p.name as Message):p.name}</h2><ProductPrice product={p} mode={shop.shopMode}/>{p.badge&&p.badge!=="none"&&<span className="mb-2 inline-block rounded-full bg-emerald-50 px-3 py-1 text-xs font-semibold">{t(p.badge==="hot"?"Hot":p.badge==="sale"?"Sale":p.badge==="limited"?"Limited":"New")}</span>}{p.gender!=="unisex"&&<span className="mb-2 inline-block rounded-full bg-slate-50 px-3 py-1 text-xs">{t(p.gender==="men"?"Men":p.gender==="kids"?"Kids":"Women")}</span>}
       {p.description&&<p dir="auto" className="my-3 line-clamp-3 whitespace-pre-line text-sm text-slate-600">{p.description}</p>}
       {shop.shopMode==="affiliate"&&shop.affiliateDisclosure&&<p className="my-2 text-xs text-slate-600">{shop.affiliateDisclosure}</p>}
+      {shop.shopMode==='affiliate'&&<form className="my-3 space-y-3 border-y py-3" key={JSON.stringify([p.videoUrl,p.enableLandingPage])} onSubmit={event=>{
+        event.preventDefault();
+        const form=event.currentTarget,data=new FormData(form),videoUrl=readProductVideo(form,data);
+        if(videoUrl===undefined)return;
+        void saveProduct({...p,videoUrl,promo_video_url:videoUrl,enableLandingPage:data.has('enableLandingPage')},false,p);
+      }}>
+        <ProductMediaFields product={p} affiliate/>
+        <button type="submit" disabled={publishing} className="rounded-lg border px-3 py-2 text-sm font-semibold">{t('Save Video & Landing Page')}</button>
+      </form>}
       <div className="flex flex-wrap gap-2 text-sm">{!shared&&<button type="button" className="rounded-lg border px-3 py-2" onClick={()=>editInStudio(p)}>{t('Edit in Creator Studio')}</button>}
-        {landingEnabled(shop.shopMode,p)&&<a className="rounded-lg border px-3 py-2" href={productDestination(p,shop.shopMode,publicSlug||(p.importSourceUrl!==undefined?publishedSlug:undefined),snapshot)}>{t("View Product")}</a>}
+        {landingEnabled(shop.shopMode,p)&&<a className="rounded-lg border px-3 py-2" href={productDestination(p,shop.shopMode,publicSlug||(shop.shopMode==='affiliate'||p.importSourceUrl!==undefined?publishedSlug:undefined),snapshot)}>{t("View Product")}</a>}
         <button type="button" className="rounded-lg border px-3 py-2" onClick={()=>void share(p)}>{t('Share Product')}</button>
-        {landingEnabled(shop.shopMode,p)&&<button type="button" disabled={publishing} className="rounded-lg border px-3 py-2" onClick={()=>void copyFunnelLink(p)}>{t('Copy Funnel Link')}</button>}
+        {landingEnabled(shop.shopMode,p)&&<button type="button" disabled={publishing} className={shop.shopMode==='affiliate'?button:'rounded-lg border px-3 py-2'} onClick={()=>void copyFunnelLink(p)}>{t('Copy Funnel Link')}</button>}
         {shop.shopMode==="personal"&&<button type="button" className={button} onClick={()=>{changeCart(p.id,1);if(p.variants?.length)setCartOpen(true);}}>{t("Add to Cart")}</button>}
         {shop.shopMode==="personal"&&shop.escrowEnabled!==false&&<button type="button" className={button} onClick={()=>setCheckout({product:p,details:""})}>{t("Pay with USDC / USDT")}</button>}
         {shop.shopMode==="affiliate"&&p.url&&<a className={button} href={safeUrl(p.url)} target="_blank" rel="noopener noreferrer sponsored">{t("View Deal / Buy Now")}</a>}
