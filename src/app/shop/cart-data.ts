@@ -1,9 +1,14 @@
+import {directTotal} from './direct-prices';
 import { stableAmount } from "./crypto-data";
 import {variantLabel,type OrderItem,type StockVariant} from "./inventory-data";
 import type { Product } from "./shop-data";
 export type CartLine = { product: Product; quantity: number; variant?:StockVariant; key?:string };
 export function cartTotal(lines: CartLine[]) {
   if(!lines.length)return null;
+  if(lines.some(({product})=>!stableAmount(product.price))){
+    const total=directTotal(lines);
+    return total&&{...total,amount:total.amount.replace(/\.?0+$/,'')};
+  }
   let total=BigInt(0);
   let coin="";
   for(const {product,quantity} of lines){

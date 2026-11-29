@@ -127,7 +127,7 @@ export async function createManualReceipt(owner:string,value:unknown,query:Query
  if((!phone&&!email)||(phone&&!/^\+?(?:[\d ()+.-]*\d){8,15}$/.test(phone))||(email&&!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)))throw new ApiError('INVALID_CONTACT');
  const method=text(raw.method,20),currency=text(raw.currency,4),channel=text(raw.channel||'other',20);
  if(!['whatsapp','instagram','inPerson','other'].includes(channel))throw new ApiError('INVALID_INPUT');
- if(!['COD','CASH','BANK','ONLINE'].includes(method)||!['USD','EUR','GBP','MAD','AED','SAR','USDC','USDT'].includes(currency)||typeof raw.paid!=='boolean')throw new ApiError('INVALID_INPUT');
+ if(!['COD','CASH','BANK','ONLINE'].includes(method)||!['USD','EUR','GBP','MAD','AED','SAR','CAD','USDC','USDT'].includes(currency)||typeof raw.paid!=='boolean')throw new ApiError('INVALID_INPUT');
  if(!raw.paid&&method!=='COD')throw new ApiError('INVALID_INPUT');
  const shipping=amount(raw.shipping,true),discount=amount(raw.discount,true);
  const city=text(buyer.city||'',100,false),address=text(buyer.address||'',400,false);
@@ -177,7 +177,8 @@ export async function readInvoice(owner:string,id:string,query:Query=run){
 export async function receiptCatalog(owner:string,id:string,query:Query=run){
  const [row]=await query(shopScope,[owner,uuid(id)]);
  if(!row)throw new ApiError('SHOP_NOT_FOUND',404);
- return validateShop(row.catalog).products.map(({id,name,price,variants,stock})=>({id,name,price,variants,stock}));
+ const shop=validateShop(row.catalog);
+ return {currency:shop.currency,products:shop.products.map(({id,name,price,variants,stock})=>({id,name,price,variants,stock}))};
 }
 
 export async function recordStorefrontVisit(value:unknown,query:Query=run){

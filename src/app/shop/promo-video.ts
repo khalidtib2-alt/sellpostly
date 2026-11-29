@@ -7,6 +7,7 @@ export function promoVideo(value:unknown):PromoVideo|null{
   if(is('vimeo.com')||is('player.vimeo.com')){const id=u.pathname.match(/^\/(?:video\/)?(\d{5,12})(?:\/|$)/)?.[1];if(!id)return null;return {url:'https://vimeo.com/'+id,embed:'https://player.vimeo.com/video/'+id,kind:'embed',provider:'Vimeo'};}
   if(is('tiktok.com')){const id=u.pathname.match(/^\/@[^/]+\/video\/(\d{10,25})(?:\/|$)/)?.[1];if(!id)return null;return {url:u.origin+u.pathname,embed:'https://www.tiktok.com/player/v1/'+id,kind:'embed',provider:'TikTok'};}
   if(is('instagram.com')){const id=u.pathname.match(/^\/(?:reel|reels|p)\/([\w-]{4,80})(?:\/|$)/)?.[1];if(!id)return null;return {url:'https://www.instagram.com/reel/'+id+'/',embed:'https://www.instagram.com/reel/'+id+'/embed/',kind:'embed',provider:'Instagram'};}
-  if(/\.mp4$/i.test(u.pathname))return {url:u.href,embed:u.href,kind:'direct',provider:'MP4'};
+  const extension=u.pathname.match(/\.(mp4|webm)$/i)?.[1];
+  if(extension)return {url:u.href,embed:u.href,kind:'direct',provider:extension.toUpperCase()};
  }catch{}return null;
 }

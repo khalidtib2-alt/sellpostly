@@ -1,6 +1,7 @@
 'use client';
 import {useEffect,useRef,useState} from 'react';
 import {useLanguage} from '../language-context';
+import {parseNumericPrice,storeCurrency} from '../shop/store-currency';
 import {variantLabel,type StockVariant} from '../shop/inventory-data';
 import {officeMessage,officePayment,type OfficeMessage} from './back-office-messages';
 import {officePost,officeRequest} from './back-office-client';
@@ -14,6 +15,7 @@ export default function ManualReceipt({shopId,onClose,onSaved}:{shopId:string;on
  const {language,t}=useLanguage(),tr=(key:OfficeMessage)=>officeMessage(language,key);
  const dialog=useRef<HTMLDialogElement>(null),requestId=useRef('');
  const [products,setProducts]=useState<ProductChoice[]>([]),[lines,setLines]=useState<Line[]>(()=>[emptyLine()]);
+ const [currency,setCurrency]=useState('USD');
  const [method,setMethod]=useState('CASH'),[paid,setPaid]=useState(true),[busy,setBusy]=useState(false),[loading,setLoading]=useState(true),[error,setError]=useState<OfficeMessage>();
  useEffect(()=>{
   dialog.current?.showModal();
@@ -21,7 +23,7 @@ export default function ManualReceipt({shopId,onClose,onSaved}:{shopId:string;on
  useEffect(()=>{
   const controller=new AbortController();
   officeRequest(new URLSearchParams({catalog:shopId}),{signal:controller.signal}).then(r=>r.json())
-   .then(data=>setProducts(data.products)).catch(()=>{if(!controller.signal.aborted)setError('failed');})
+   .then(data=>{setProducts(data.products);setCurrency(storeCurrency(data.currency)||'USD');}).catch(()=>{if(!controller.signal.aborted)setError('failed');})
    .finally(()=>{if(!controller.signal.aborted)setLoading(false);});
   return ()=>controller.abort();
  },[shopId]);
@@ -57,7 +59,7 @@ export default function ManualReceipt({shopId,onClose,onSaved}:{shopId:string;on
      return <div key={line.key} className="grid items-end gap-2 rounded-lg border p-3 sm:grid-cols-2 lg:grid-cols-[2fr_2fr_1fr_1fr_auto]">
       <label>{tr('product')}<select required className={control} value={line.id} onChange={e=>{
        const choice=products.find(product=>product.id===e.target.value);
-       const price=choice?.price.match(/\d+(?:\.\d+)?/)?.[0]||'';
+       const price=choice&&parseNumericPrice(choice.price)?.amount||'';
        change(line.key,{id:e.target.value,variantId:'',unitPrice:price,quantity:1});
       }}><option value="">{tr('select')}</option>{products.map(product=><option key={product.id} value={product.id} disabled={product.stock===0}>{product.name}</option>)}</select></label>
       <label>{tr('variant')}<select disabled={!selected?.variants?.length} required={!!selected?.variants?.length} className={control} value={line.variantId} onChange={e=>change(line.key,{variantId:e.target.value,quantity:1})}>
@@ -72,7 +74,7 @@ export default function ManualReceipt({shopId,onClose,onSaved}:{shopId:string;on
    </fieldset>
    <fieldset disabled={busy} className="grid items-end gap-3 sm:grid-cols-2 lg:grid-cols-4">
     <label>{tr('channel')}<select name="channel" className={control}>{(['whatsapp','instagram','inPerson','other'] as const).map(channel=><option key={channel} value={channel}>{tr(channel)}</option>)}</select></label>
-    <label>{tr('currency')}<select name="currency" className={control}>{['USD','EUR','GBP','MAD','AED','SAR','USDC','USDT'].map(currency=><option key={currency}>{currency}</option>)}</select></label>
+    <label>{tr('currency')}<select name="currency" className={control} value={currency} onChange={e=>setCurrency(e.target.value)}>{['USD','EUR','GBP','MAD','AED','SAR','CAD','USDC','USDT'].map(currency=><option key={currency}>{currency}</option>)}</select></label>
     <label>{tr('method')}<select className={control} value={method} onChange={e=>{setMethod(e.target.value);setPaid(e.target.value!=='COD');}}>
      {['CASH','COD','BANK','ONLINE'].map(value=><option key={value} value={value}>{officePayment(language,value)}</option>)}
     </select></label>

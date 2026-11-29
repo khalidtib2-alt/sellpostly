@@ -121,7 +121,7 @@ test('imported legacy and funnel product views render active share controls with
    const html=renderToStaticMarkup(React.createElement(LanguageProvider,null,React.createElement(ProductLanding,{shop,productId:'item',slug,funnel})));
    const {document}=parseHTML(html);
    const share=document.querySelector('.social-share-bar');
-   assert.equal(share.querySelectorAll('button:not([disabled])').length,8);
+   assert.equal(share.querySelectorAll('button[data-brand]:not([disabled])').length,8);
    assert.doesNotMatch(share.textContent,/Publish your shop/);
    return {html,document};
   }

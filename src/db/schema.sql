@@ -251,7 +251,7 @@ ALTER TABLE orders ADD COLUMN IF NOT EXISTS escrow_status text NOT NULL DEFAULT 
 -- statement-breakpoint
 ALTER TABLE orders DROP CONSTRAINT IF EXISTS orders_coin_check;
 -- statement-breakpoint
-ALTER TABLE orders ADD CONSTRAINT orders_coin_check CHECK ((payment_method='CRYPTO' AND coin IN ('USDC','USDT')) OR (payment_method<>'CRYPTO' AND coin IN ('USD','EUR','GBP','MAD','AED','SAR','USDC','USDT')));
+ALTER TABLE orders ADD CONSTRAINT orders_coin_check CHECK ((payment_method='CRYPTO' AND coin IN ('USDC','USDT')) OR (payment_method<>'CRYPTO' AND coin IN ('USD','EUR','GBP','MAD','AED','SAR','CAD','USDC','USDT')));
 -- statement-breakpoint
 ALTER TABLE orders DROP CONSTRAINT IF EXISTS orders_network_check;
 -- statement-breakpoint

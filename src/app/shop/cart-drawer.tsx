@@ -7,6 +7,7 @@ import {VariantPicker} from "./variant-controls";
 import {inventoryMessage} from "./inventory-messages";
 import type {OrderItem} from "./inventory-data";
 import {cartLineAvailable,cartLineName,checkoutItem,cartTotal,type CartLine} from "./cart-data";
+import {stableAmount} from './crypto-data';
 import type { Product, Shop } from "./shop-data";
 
 export default function CartDrawer({lines,shop,change,onVariant,onClose,onPay,onCod,isSharedBuyerView=false}:{onCod?:()=>void;onVariant?:(line:CartLine,id:string)=>void;isSharedBuyerView?:boolean;lines:CartLine[];shop:Shop;change:(id:string,delta:number)=>void;onClose:()=>void;onPay:(product:Product,details:string,items:OrderItem[])=>void}){
@@ -35,12 +36,12 @@ export default function CartDrawer({lines,shop,change,onVariant,onClose,onPay,on
     </li>;})}</ul>
     {!digitalOnly(lines)&&<label>{t("Delivery City / Note")}<textarea maxLength={400} className="mt-2 w-full rounded-lg border p-3" value={note} onChange={e=>setNote(e.target.value)}/></label>}{digitalOnly(lines)&&<p className="my-3 text-sm">{t('Digital order: no shipping address needed. Delivery is sent to your email after payment confirmation.')}</p>}
     <p className="my-4 text-xl font-bold">{t("Total")}: {total?total.amount+" "+total.currency:"—"}</p>
-    {!total&&lines.length>0&&<p role="status">{t("Cart totals require compatible USD, USDC, or USDT prices. Confirm other currencies with the seller.")}</p>}
+    {!total&&lines.length>0&&<p role="status">{t("Cart totals require prices in one currency.")}</p>}
     <p className="my-3 text-sm">{t("Delivery fees are confirmed by the seller.")}</p>
     <div className="grid gap-3"><button type="button" disabled={!ready} className="rounded-lg border border-emerald-700 px-4 py-3 font-semibold" onClick={()=>{const order:Product={id:'cart-order',name:t('Cart Order'),price:total?total.amount+' '+total.currency:'',category:'Other',gender:'unisex',image:'',url:'',source:'Other'};dialog.current?.close();onPay(order,details,lines.map(checkoutItem));}}>{t('Payment Options')}</button>
       {shop.codEnabled!==false&&onCod&&<button type="button" disabled={!ready} className="rounded-lg border border-emerald-700 px-4 py-3 font-semibold disabled:opacity-50" onClick={onCod}>{t("Cash on Delivery (COD)")}</button>}
       <button type="button" disabled={!ready||!shop.phone.replace(/\D/g,"")} onClick={whatsapp} className="rounded-lg bg-emerald-700 px-4 py-3 font-semibold text-white disabled:opacity-50">{t("Order All on WhatsApp")}</button>
-      {shop.escrowEnabled!==false&&<button type="button" disabled={!total||!ready} onClick={()=>{
+      {shop.escrowEnabled!==false&&<button type="button" disabled={!total||!ready||!lines.every(line=>stableAmount(line.product.price))} onClick={()=>{
         if(!total)return;
         const order:Product={id:"cart-order",name:t("Cart Order"),price:total.amount+" "+total.currency,category:"Other",gender:"unisex",image:"",url:"",source:"Other"};
         dialog.current?.close();onPay(order,details,lines.map(checkoutItem));

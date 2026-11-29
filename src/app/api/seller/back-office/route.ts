@@ -11,7 +11,7 @@ export async function GET(request:Request){
   const params=new URL(request.url).searchParams;
   const invoice=params.get('invoice'),catalog=params.get('catalog');
   if(invoice)return json(await readInvoice(identity.ownerKey,invoice));
-  if(catalog)return json({products:await receiptCatalog(identity.ownerKey,catalog)});
+  if(catalog)return json(await receiptCatalog(identity.ownerKey,catalog));
   const result=await readBackOffice(identity.ownerKey,params);
   if('csv' in result&&typeof result.csv==='string')return new Response(result.csv,{headers:{
    'Content-Type':'text/csv; charset=utf-8','Cache-Control':'no-store','Content-Disposition':'attachment; filename="sellpostly-'+result.filename+'"',
