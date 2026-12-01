@@ -6592,6 +6592,11 @@ export const translations = {
     "es": "Flujos de creación de contenido para marcas y agencias",
     "ar": "أدوات إنشاء المحتوى للعلامات التجارية والوكالات"
   },
+  "Creator Pro": {fr: "Créateur Pro", es: "Creador Pro", ar: "المبدع برو"},
+  "B2B Brands & Agencies": {fr: "Marques et agences B2B", es: "Marcas y agencias B2B", ar: "العلامات التجارية والوكالات B2B"},
+  "Upgrade to Creator Pro": {fr: "Passer à Créateur Pro", es: "Mejorar a Creador Pro", ar: "الترقية إلى المبدع برو"},
+  "Upgrade to B2B Brands & Agencies": {fr: "Passer à Marques et agences B2B", es: "Mejorar a Marcas y agencias B2B", ar: "الترقية إلى خطة العلامات التجارية والوكالات B2B"},
+  "Could not open checkout. Try again.": {fr: "Impossible d’ouvrir le paiement. Réessayez.", es: "No se pudo abrir el pago. Inténtalo de nuevo.", ar: "تعذر فتح صفحة الدفع. حاول مرة أخرى."},
   "Subscribe with Crypto": {
     "fr": "Souscrire en cryptomonnaie",
     "es": "Suscribirse con criptomonedas",

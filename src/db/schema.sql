@@ -396,8 +396,20 @@ ALTER TABLE subscriptions ADD COLUMN IF NOT EXISTS plan_source text;
 -- statement-breakpoint
 ALTER TABLE subscriptions ADD COLUMN IF NOT EXISTS plan_expires_at timestamptz;
 -- statement-breakpoint
+CREATE TABLE IF NOT EXISTS whop_webhook_receipts (webhook_id text PRIMARY KEY);
+-- statement-breakpoint
+CREATE TABLE IF NOT EXISTS whop_memberships (
+ membership_id text PRIMARY KEY,
+ owner_key text REFERENCES subscriptions(owner_key) ON DELETE SET NULL,
+ plan text CHECK (plan IN ('pro','b2b')),
+ active boolean NOT NULL,
+ event_at timestamptz NOT NULL
+);
+-- statement-breakpoint
+CREATE INDEX IF NOT EXISTS whop_memberships_active_owner ON whop_memberships(owner_key,plan) WHERE active;
+-- statement-breakpoint
 CREATE OR REPLACE FUNCTION seller_effective_plan(p_owner text) RETURNS text LANGUAGE sql STABLE AS $$
- SELECT coalesce((SELECT CASE WHEN a.status<>'active' THEN 'free' WHEN a.plan='pro' AND (a.plan_expires_at IS NULL OR a.plan_expires_at>now()) AND (a.plan_source IS NULL OR EXISTS(SELECT 1 FROM subscriptions source WHERE source.owner_key=a.plan_source AND source.status='active' AND (source.expires_at IS NULL OR source.expires_at>now() OR source.plan_override='pro'))) THEN 'pro' WHEN a.plan_override IS NOT NULL THEN a.plan_override
+ SELECT coalesce((SELECT CASE WHEN a.status<>'active' THEN 'free' WHEN a.plan='pro' AND (a.plan_expires_at IS NULL OR a.plan_expires_at>now()) AND (a.plan_source IS NULL OR EXISTS(SELECT 1 FROM subscriptions source WHERE source.owner_key=a.plan_source AND source.status='active' AND (source.expires_at IS NULL OR source.expires_at>now() OR source.plan_override='pro'))) THEN 'pro' WHEN a.plan_override IS NOT NULL THEN a.plan_override WHEN EXISTS(SELECT 1 FROM whop_memberships w WHERE w.owner_key=a.owner_key AND w.active) THEN 'pro'
 
  WHEN a.provider<>'free' AND (a.expires_at IS NULL OR a.expires_at>now()) THEN 'pro'
  WHEN EXISTS(SELECT 1 FROM shop_account_links l JOIN subscriptions p ON p.owner_key=l.pro_owner WHERE l.account_owner=a.owner_key AND p.status='active' AND p.plan_override IS DISTINCT FROM 'free' AND (p.expires_at IS NULL OR p.expires_at>now() OR p.plan_override='pro')) THEN 'pro' ELSE 'free' END

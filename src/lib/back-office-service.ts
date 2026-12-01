@@ -18,8 +18,12 @@ const saleFields=`o.id,o.shop_id,s.name AS store_name,o.invoice_number,o.source,
  'inventory_returned_at',o.details->'inventory_returned_at') AS details`;
 
 export async function backOfficePlan(owner:string,query:Query=run):Promise<BackOfficePlan>{
- const [row]=await query(`SELECT CASE WHEN seller_effective_plan($1)<>'pro' OR r.plan='lifetime' THEN 'free'
-  WHEN r.plan='b2b' THEN 'b2b' ELSE 'pro' END AS plan
+ const [row]=await query(`SELECT CASE WHEN seller_effective_plan($1)<>'pro' THEN 'free'
+  WHEN EXISTS(SELECT 1 FROM whop_memberships w WHERE w.owner_key=$1 AND w.active AND w.plan='b2b') THEN 'b2b'
+  WHEN r.plan='b2b' THEN 'b2b'
+  WHEN EXISTS(SELECT 1 FROM whop_memberships w WHERE w.owner_key=$1 AND w.active AND w.plan='pro') THEN 'pro'
+  WHEN r.plan='lifetime' THEN 'free'
+  ELSE 'pro' END AS plan
  FROM (SELECT $1::text AS owner) requested
  LEFT JOIN subscriptions a ON a.owner_key=requested.owner
  LEFT JOIN shop_account_links l ON l.account_owner=a.owner_key
