@@ -38,8 +38,31 @@ async function retrieve(resource: 'memberships' | 'members' | 'payments', id: st
     cache: 'no-store',
     signal: AbortSignal.timeout(5000),
   });
-  if (!response.ok) throw new Error('WHOP_LOOKUP_FAILED');
+  if (response.status === 404) return null;
+  if (!response.ok) throw new Error(`Whop ${resource} lookup returned HTTP ${response.status}`);
   return object(await response.json());
+}
+
+function buyerIdentity(data: Record<string, unknown>, membership: Record<string, unknown>) {
+  return {
+    owner: string(object(membership.metadata).userId, object(data.metadata).userId),
+    email: string(data.customer_email, data.buyer_email, object(data.buyer).email, object(data.user).email,
+      data.email, object(data.member).email, object(membership.user).email, object(membership.member).email,
+      membership.email).toLowerCase(),
+  };
+}
+
+async function findOwner(identity: ReturnType<typeof buyerIdentity>, query: Query): Promise<string | undefined> {
+  if (!identity.owner && !identity.email) return;
+  const [seller] = await query(`SELECT min(owner_key) AS owner_key FROM (
+    SELECT DISTINCT coalesce(l.account_owner, a.owner_key) AS owner_key
+    FROM subscriptions a LEFT JOIN shop_account_links l ON l.pro_owner=a.owner_key
+    WHERE a.status='active' AND (CASE WHEN $1::text<>'' THEN a.owner_key=$1
+      ELSE lower(trim(a.email))=$2 OR EXISTS (
+        SELECT 1 FROM shops s WHERE s.owner_key=a.owner_key AND s.deleted_at IS NULL AND lower(trim(s.seller_email))=$2
+      ) END)
+  ) AS candidates HAVING count(*)=1`, [identity.owner, identity.email]);
+  return seller?.owner_key;
 }
 
 function identifyPlan(data: Record<string, unknown>, membership: Record<string, unknown>): WhopPlan | null {
@@ -73,6 +96,7 @@ function identifyPlan(data: Record<string, unknown>, membership: Record<string, 
 export async function processWhopEvent(payload: unknown, timestamp: string, query: Query, key = process.env.WHOP_API_KEY, deliveryId?: string) {
   const event = object(payload);
   const type = string(event.type, event.action);
+  if (event.test === true || event.is_test === true || type === 'test' || type === 'webhook.test') return 'unmatched';
   const active = activations.has(type);
   if (!active && !deactivations.has(type)) return 'ignored';
 
@@ -85,11 +109,15 @@ export async function processWhopEvent(payload: unknown, timestamp: string, quer
   let membership = payment ? object(data.membership) : data;
   let id = string(membership.id, data.membership_id, payment ? data.membership : undefined);
   if (!id && payment && key && string(data.id)) {
-    data = {...data, ...await retrieve('payments', string(data.id), key)};
+    const identity = buyerIdentity(data, membership);
+    if ((identity.owner || identity.email) && !await findOwner(identity, query)) return 'unmatched';
+    const details = await retrieve('payments', string(data.id), key);
+    if (!details) return 'unmatched';
+    data = {...data, ...details};
     membership = object(data.membership);
     id = string(membership.id, data.membership_id, data.membership);
   }
-  if (!id) return 'ignored';
+  if (!id) return 'unmatched';
 
   const createdAt = event.created_at ?? event.timestamp;
   const eventTime = typeof createdAt === 'number'
@@ -104,50 +132,71 @@ export async function processWhopEvent(payload: unknown, timestamp: string, quer
     return 'ignored';
   }
 
-  const buyer = () => ({
-    owner: string(object(membership.metadata).userId, object(data.metadata).userId),
-    email: string(data.customer_email, data.buyer_email, object(data.buyer).email, object(data.user).email,
-      data.email, object(membership.user).email, object(membership.member).email, membership.email),
-  });
-  let identity = buyer();
+  let identity = buyerIdentity(data, membership);
+  let owner = prior?.owner_key || await findOwner(identity, query);
+  if (active && !owner && (identity.owner || identity.email)) return 'unmatched';
   let plan = active ? identifyPlan(data, membership) : null;
-  const needsIdentity = () => !prior?.owner_key && !identity.owner && !identity.email;
   let memberId = string(membership.member_id, object(membership.member).id, data.member_id);
-  if (active && key && ((needsIdentity() && !memberId) || (!plan && !prior?.plan))) {
-    membership = {...membership, ...await retrieve('memberships', id, key)};
-    identity = buyer();
+  if (active && key && ((!owner && !memberId) || (!plan && !prior?.plan))) {
+    const details = await retrieve('memberships', id, key);
+    if (!details && !owner) return 'unmatched';
+    membership = {...membership, ...details};
+    identity = buyerIdentity(data, membership);
     plan = identifyPlan(data, membership);
     memberId = string(membership.member_id, object(membership.member).id, data.member_id);
   }
-  if (active && key && needsIdentity() && memberId) {
-    identity.email = string((await retrieve('members', memberId, key)).email);
+  if (active && !owner) {
+    if (!identity.owner && !identity.email && key && memberId) {
+      identity.email = string((await retrieve('members', memberId, key))?.email).toLowerCase();
+    }
+    owner = await findOwner(identity, query);
+    if (!owner) return 'unmatched';
   }
   if (active && !plan && !prior?.plan) return 'ignored';
 
-  const [result] = await query(`WITH candidates AS (
-    SELECT DISTINCT coalesce(l.account_owner, a.owner_key) AS owner_key
-    FROM subscriptions a LEFT JOIN shop_account_links l ON l.pro_owner=a.owner_key
-    WHERE a.status='active' AND (CASE WHEN $5::text<>'' THEN a.owner_key=$5
-      ELSE $6::text<>'' AND (lower(trim(a.email))=$6 OR EXISTS (
-        SELECT 1 FROM shops s WHERE s.owner_key=a.owner_key AND s.deleted_at IS NULL AND lower(trim(s.seller_email))=$6
-      )) END)
-  ), target AS (
-    SELECT coalesce($7::text, (SELECT min(owner_key) FROM candidates HAVING count(*)=1)) AS owner_key
-  ), receipt AS (
+  const [result] = await query(`WITH receipt AS (
     INSERT INTO whop_webhook_receipts(webhook_id)
-    SELECT $9 FROM target WHERE $9::text<>'' AND (NOT $3::boolean OR owner_key IS NOT NULL)
+    SELECT $7 WHERE $7::text<>''
     ON CONFLICT DO NOTHING RETURNING webhook_id
   )
   INSERT INTO whop_memberships AS w (membership_id,owner_key,plan,active,event_at)
-  SELECT $1,owner_key,coalesce($2,$8),$3,$4 FROM target
-   WHERE (NOT $3::boolean OR owner_key IS NOT NULL) AND ($9='' OR EXISTS (SELECT 1 FROM receipt))
+  SELECT $1,$5,coalesce($2,$6),$3,$4
+   WHERE $7='' OR EXISTS (SELECT 1 FROM receipt)
   ON CONFLICT(membership_id) DO UPDATE SET
     owner_key=coalesce(w.owner_key,excluded.owner_key), plan=coalesce(excluded.plan,w.plan),
     active=excluded.active,event_at=excluded.event_at
   WHERE w.event_at<excluded.event_at OR (w.event_at=excluded.event_at AND w.active AND NOT excluded.active)
-  RETURNING membership_id`, [id, plan, active, eventTime.toISOString(), identity.owner,
-    identity.email.toLowerCase(), prior?.owner_key ?? null, prior?.plan ?? null, delivery]);
-  if (result || !active) return 'accepted';
-  if (delivery && (await query('SELECT 1 FROM whop_webhook_receipts WHERE webhook_id=$1', [delivery])).length) return 'ignored';
-  return 'unmatched';
+  RETURNING membership_id, owner_key`, [id, plan, active, eventTime.toISOString(), owner ?? null,
+    prior?.plan ?? null, delivery]);
+  if (!result) return 'ignored';
+  return result.owner_key ? 'accepted' : 'unmatched';
+}
+
+export async function handleWhopWebhook(request: Request, query: Query) {
+  const secret = process.env.WHOP_WEBHOOK_SECRET?.trim();
+  if (!secret) return Response.json({error:'WEBHOOK_UNAVAILABLE'}, {status:503});
+  try {
+    const body = await request.text();
+    if (!verifyWhopSignature(body, request.headers, secret)) {
+      return Response.json({error:'INVALID_SIGNATURE'}, {status:401});
+    }
+    let event: unknown;
+    try { event = JSON.parse(body); }
+    catch { return Response.json({error:'INVALID_PAYLOAD'}, {status:400}); }
+
+    const status = await processWhopEvent(event, request.headers.get('webhook-timestamp')!,
+      query, undefined, request.headers.get('webhook-id')!);
+    if (status === 'unmatched') return Response.json({received:true, ignored:'user_not_found'});
+    return Response.json({status});
+  } catch (error) {
+    let message = error instanceof Error ? error.message : String(error);
+    for (const value of [secret, process.env.WHOP_API_KEY, process.env.DATABASE_URL]) {
+      if (value) message = message.replaceAll(value, '[redacted]');
+    }
+    message = message.replace(/\b\w+:\/\/[^\s"'<>]+/g, '[url]')
+      .replace(/[^\s"'<>]+@[^\s"'<>]+/g, '[email]')
+      .replace(/[\r\n\t]/g, ' ').slice(0, 1000);
+    console.error('Whop webhook processing failed:', message);
+    return Response.json({error:'WEBHOOK_PROCESSING_FAILED'}, {status:503});
+  }
 }

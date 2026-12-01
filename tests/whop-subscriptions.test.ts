@@ -4,10 +4,11 @@ import {createHmac} from 'node:crypto';
 import {readFile} from 'node:fs/promises';
 import {PGlite} from '@electric-sql/pglite';
 import {whopCheckoutUrl} from '../src/lib/whop-checkout';
-import {processWhopEvent, verifyWhopSignature} from '../src/lib/whop-webhook';
+import {handleWhopWebhook, processWhopEvent, verifyWhopSignature} from '../src/lib/whop-webhook';
 import {sellerPlan} from '../src/lib/seller-plan';
 import {backOfficePlan} from '../src/lib/back-office-service';
 import {GET} from '../src/app/api/checkout/route';
+import {POST} from '../src/app/api/webhooks/whop/route';
 import type {Query} from '../src/lib/order-service';
 
 test('checkout selects the matching Whop plan and encodes the account email', async () => {
@@ -39,6 +40,60 @@ test('signature verification accepts Standard Webhooks and Whop keys and rejects
     assert.equal(verifyWhopSignature(body + ' ', headers, secret, timestamp * 1000), false);
     assert.equal(verifyWhopSignature(body, headers, secret, (timestamp + 301) * 1000), false);
   }
+});
+
+test('Whop dashboard test deliveries and unknown buyers receive HTTP 200 after signature verification', async (t) => {
+  const pg = new PGlite();
+  const query: Query = async (sql, args) => (await pg.query(sql, args)).rows as Awaited<ReturnType<Query>>;
+  const secret = 'ws_dashboard-regression-test';
+  for (const [name, value] of Object.entries({WHOP_WEBHOOK_SECRET:secret, WHOP_API_KEY:'synthetic-key'})) {
+    const previous = process.env[name];
+    process.env[name] = value;
+    t.after(() => {
+      if (previous === undefined) delete process.env[name];
+      else process.env[name] = previous;
+    });
+  }
+  t.after(() => pg.close());
+  const lookup = t.mock.method(globalThis, 'fetch', async () => { throw new Error('Unexpected Whop API lookup'); });
+  await pg.exec(await readFile('src/db/schema.sql', 'utf8'));
+  const timestamp = String(Math.floor(Date.now() / 1000));
+  const payload = {
+    api_version:'v1', type:'membership.activated', timestamp:new Date().toISOString(),
+    data:{id:'mem_sample', user:{email:'unmatched@example.com'}, product:{id:'prod_sample'}},
+  };
+  function request(event: object, valid = true) {
+    const body = JSON.stringify(event);
+    const signature = createHmac('sha256', secret).update('msg_sample.' + timestamp + '.' + body).digest('base64');
+    return new Request('https://sellpostly.example/api/webhooks/whop', {
+      method:'POST', body,
+      headers:{'webhook-id':'msg_sample', 'webhook-timestamp':timestamp,
+        'webhook-signature':'v1,' + (valid ? signature : Buffer.alloc(32).toString('base64'))},
+    });
+  }
+
+  const expected = {received:true, ignored:'user_not_found'};
+  const markedTest = {...payload, is_test:true};
+  const dashboardResponse = await POST(request(markedTest));
+  assert.equal(dashboardResponse.status, 200);
+  assert.deepEqual(await dashboardResponse.json(), expected);
+  assert.equal((await POST(request(markedTest, false))).status, 401);
+
+  const unmatchedResponse = await handleWhopWebhook(request(payload), query);
+  assert.equal(unmatchedResponse.status, 200);
+  assert.deepEqual(await unmatchedResponse.json(), expected);
+  assert.equal(lookup.mock.callCount(), 0);
+  assert.equal((await query('SELECT * FROM whop_memberships', [])).length, 0);
+
+  const log = t.mock.method(console, 'error', () => {});
+  const failedResponse = await handleWhopWebhook(request(payload), async () => {
+    throw new Error('Database connection failed for buyer@example.com using ' + secret);
+  });
+  assert.equal(failedResponse.status, 503);
+  assert.deepEqual(await failedResponse.json(), {error:'WEBHOOK_PROCESSING_FAILED'});
+  assert.deepEqual(log.mock.calls[0].arguments, [
+    'Whop webhook processing failed:', 'Database connection failed for [email] using [redacted]',
+  ]);
 });
 
 test('signed-event processor grants Pro and B2B, deduplicates deliveries and revokes only the ended membership', async () => {
