@@ -1,0 +1,9 @@
+
+> sellpostly@1.0.0 pretest
+> node scripts/remove-image-generator.mjs
+
+
+> sellpostly@1.0.0 test
+> node --conditions=react-server --import tsx --test tests/*.test.ts
+
+✔ host-based Amazon and image recognition handles regions and rejects lookalikes (14.2272ms)

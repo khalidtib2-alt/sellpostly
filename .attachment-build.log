@@ -1,0 +1,13 @@
+
+> sellpostly@1.0.0 prebuild
+> node scripts/remove-image-generator.mjs && npm run extension:configure
+
+
+> sellpostly@1.0.0 extension:configure
+> node scripts/configure-extension.mjs
+
+Extension public URL: https://sellpostly.vercel.app
+
+> sellpostly@1.0.0 build
+> next build --webpack
+

@@ -40,24 +40,37 @@ export async function licensedSeller(key:string, query:Query=run):Promise<string
 }
 
 const copy = {
- en:['Your SellPostly Secret Key','Open your dashboard and enter this Secret Key under Activate Pro License. Your illustrated guide is attached.','Open dashboard'],
- fr:['Votre clé secrète SellPostly','Ouvrez le tableau de bord et saisissez cette clé dans Activer la licence Pro. Votre guide illustré est en pièce jointe.','Ouvrir le tableau de bord'],
- es:['Tu clave secreta de SellPostly','Abre el panel e introduce esta clave en Activar licencia Pro. Adjuntamos tu guía ilustrada.','Abrir el panel'],
- ar:['مفتاح SellPostly السري','افتح لوحة التحكم وأدخل المفتاح في قسم تفعيل ترخيص Pro. ستجد الدليل المصوّر في المرفقات.','فتح لوحة التحكم'],
+ en:['Your SellPostly Secret Key','Hello,','Open your dashboard and enter this Secret Key under Activate Pro License. Your illustrated guide is attached.','Open dashboard'],
+ fr:['Votre clé secrète SellPostly','Bonjour,','Ouvrez le tableau de bord et saisissez cette clé dans Activer la licence Pro. Votre guide illustré est en pièce jointe.','Ouvrir le tableau de bord'],
+ es:['Tu clave secreta de SellPostly','Hola,','Abre el panel e introduce esta clave en Activar licencia Pro. Adjuntamos tu guía ilustrada.','Abrir el panel'],
+ ar:['مفتاح SellPostly السري','مرحبًا،','افتح لوحة التحكم وأدخل المفتاح في قسم تفعيل ترخيص Pro. ستجد الدليل المصوّر في المرفقات.','فتح لوحة التحكم'],
 } as const;
+
+function licenseGuide(language:Locale) {
+  switch (language) {
+    case 'fr':
+      return {path:join(process.cwd(),'public','guides','sellpostly-guide-fr.pdf'),filename:'SellPostly-User-Guide-FR.pdf'};
+    case 'es':
+      return {path:join(process.cwd(),'public','guides','sellpostly-guide-es.pdf'),filename:'SellPostly-User-Guide-ES.pdf'};
+    case 'ar':
+      return {path:join(process.cwd(),'public','guides','sellpostly-guide-ar.pdf'),filename:'SellPostly-User-Guide-AR.pdf'};
+    default:
+      return {path:join(process.cwd(),'public','guides','sellpostly-guide-en.pdf'),filename:'SellPostly-User-Guide-EN.pdf'};
+  }
+}
 
 export async function licenseEmail(license: License) {
   const language = locale(license.locale);
-  const [subject, instructions, button] = copy[language];
-  const filename = 'sellpostly-guide-' + language + '.pdf';
-  const guide = await readFile(join(process.cwd(),'public','guides',filename));
+  const [subject, greeting, instructions, button] = copy[language];
+  const {path,filename} = licenseGuide(language);
+  const guide = await readFile(path);
   const plan = license.plan === 'b2b' ? 'B2B Brands & Agencies' : 'Creator Pro';
   const dashboard = 'https://sellpostly.com/dashboard';
   return {
     from:process.env.RESEND_FROM_EMAIL?.trim() || 'SellPostly <support@sellpostly.com>',
     to:[license.email], subject,
-    text:[plan,instructions,license.key_code,dashboard].join('\n\n'),
-    html:`<!doctype html><html lang="${language}" dir="${language==='ar'?'rtl':'ltr'}"><body style="margin:0;background:#f0fdf4;color:#102923;font:16px Arial,sans-serif"><main style="max-width:560px;margin:32px auto;padding:28px;background:white;border:1px solid #b6dbcc;border-radius:16px"><strong style="color:#047857">SellPostly</strong><h1>${subject}</h1><p>${escapeHtml(plan)}</p><p>${instructions}</p><p dir="ltr" style="padding:16px;background:#edf8f3;font:bold 17px monospace;overflow-wrap:anywhere">${escapeHtml(license.key_code)}</p><p><a style="color:#047857;font-weight:bold" href="${dashboard}">${button}</a></p></main></body></html>`,
+    text:[greeting,plan,instructions,license.key_code,dashboard].join('\n\n'),
+    html:`<!doctype html><html lang="${language}" dir="${language==='ar'?'rtl':'ltr'}"><body style="margin:0;background:#f0fdf4;color:#102923;font:16px Arial,sans-serif"><main style="max-width:560px;margin:32px auto;padding:28px;background:white;border:1px solid #b6dbcc;border-radius:16px"><strong style="color:#047857">SellPostly</strong><h1>${subject}</h1><p>${greeting}</p><p>${escapeHtml(plan)}</p><p>${instructions}</p><p dir="ltr" style="padding:16px;background:#edf8f3;font:bold 17px monospace;overflow-wrap:anywhere">${escapeHtml(license.key_code)}</p><p><a style="color:#047857;font-weight:bold" href="${dashboard}">${button}</a></p></main></body></html>`,
     attachments:[{filename,content:guide.toString('base64')}],
   };
 }
@@ -109,6 +122,15 @@ export function licenseAdminHandlers(query:Query=run, send:typeof fetch=fetch) {
     async POST(request:Request) {
       try { requireAdmin(request); return json(await adminLicense(await body(request,2048),query,send)); }
       catch (error) { return failure(error); }
+    },
+    async DELETE(request:Request) {
+      try {
+        requireAdmin(request);
+        const id=uuid(new URL(request.url).searchParams.get('id'));
+        const [deleted]=await query('DELETE FROM license_keys WHERE id=$1 RETURNING id',[id]);
+        if (!deleted) throw new ApiError('LICENSE_NOT_FOUND',404);
+        return json({id:deleted.id});
+      } catch (error) { return failure(error); }
     },
   };
 }

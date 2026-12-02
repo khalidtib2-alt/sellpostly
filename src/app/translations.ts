@@ -1,4 +1,12 @@
 export const translations = {
+  "City": {fr:"Ville",es:"Ciudad",ar:"المدينة"},
+  "Ordered Items": {fr:"Articles commandés",es:"Artículos del pedido",ar:"العناصر المطلوبة"},
+  "Unit price": {fr:"Prix unitaire",es:"Precio unitario",ar:"سعر الوحدة"},
+  "View Raw JSON": {fr:"Afficher le JSON brut",es:"Ver JSON sin procesar",ar:"عرض بيانات JSON الخام"},
+  "Actions": {fr:"Actions",es:"Acciones",ar:"الإجراءات"},
+  "Delete": {fr:"Supprimer",es:"Eliminar",ar:"حذف"},
+  "Delete this Secret Key? It can no longer be used to activate access.": {fr:"Supprimer cette clé secrète ? Elle ne pourra plus activer l’accès.",es:"¿Eliminar esta clave secreta? Ya no podrá usarse para activar el acceso.",ar:"حذف هذا المفتاح السري؟ لن يكون من الممكن استخدامه لتفعيل الوصول بعد ذلك."},
+  "Secret Key deleted.": {fr:"Clé secrète supprimée.",es:"Clave secreta eliminada.",ar:"تم حذف المفتاح السري."},
   "Download User Guide (PDF)": {fr:"Télécharger le guide utilisateur (PDF)",es:"Descargar la guía de usuario (PDF)",ar:"تنزيل دليل المستخدم (PDF)"},
   "License Keys & Onboarding Emails": {fr:"Clés de licence et e-mails de bienvenue",es:"Claves de licencia y correos de bienvenida",ar:"مفاتيح الترخيص ورسائل الترحيب"},
   "Generate & Send Key": {fr:"Générer et envoyer la clé",es:"Generar y enviar clave",ar:"إنشاء المفتاح وإرساله"},

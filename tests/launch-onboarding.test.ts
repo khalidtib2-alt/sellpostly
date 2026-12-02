@@ -78,7 +78,7 @@ test('admin send and resend, license redemption, and signed Whop delivery use lo
   assert.equal(email.from,'SellPostly <support@sellpostly.com>');
   assert.match(email.html,/dir="rtl"/);
   assert.ok(email.html.includes(license.key_code));
-  assert.equal(email.attachments[0].filename,'sellpostly-guide-ar.pdf');
+  assert.equal(email.attachments[0].filename,'SellPostly-User-Guide-AR.pdf');
   assert.deepEqual(Buffer.from(email.attachments[0].content,'base64'),await readFile('public/guides/sellpostly-guide-ar.pdf'));
 
   const repeated=await admin.POST(adminRequest({action:'resend',id:license.id}));
@@ -117,7 +117,7 @@ test('admin send and resend, license redemption, and signed Whop delivery use lo
   assert.equal((await handleWhopWebhook(webhook('membership.activated','evt-license',0),query,retry)).status,200);
   assert.equal((await handleWhopWebhook(webhook('membership.activated','evt-license',0),query,send)).status,200);
   assert.equal(deliveries.length,3);
-  assert.equal(deliveries[2].payload.attachments[0].filename,'sellpostly-guide-fr.pdf');
+  assert.equal(deliveries[2].payload.attachments[0].filename,'SellPostly-User-Guide-FR.pdf');
   const [whopLicense]=await query("SELECT * FROM license_keys WHERE whop_membership_id='mem_license'",[]);
   assert.equal(await activateLicense(whopLicense.key_code,null,query),'whop-owner');
   assert.equal(await sellerPlan('whop-owner',query),'pro');
@@ -142,4 +142,84 @@ test('admin send and resend, license redemption, and signed Whop delivery use lo
   await query("INSERT INTO subscriptions(owner_key,provider) VALUES('existing-free-shop','free')",[]);
   assert.equal(await activateLicense(guestLicense.key_code,'existing-free-shop',query),'existing-free-shop');
   assert.equal(await sellerPlan('existing-free-shop',query),'pro');
+});
+
+test('an authenticated admin can delete a key and invalidate its future redemption and sign-in',async(t)=>{
+  const previous=process.env.ADMIN_SECRET_KEY;
+  process.env.ADMIN_SECRET_KEY='test-admin-delete';
+  t.after(()=>{if(previous===undefined)delete process.env.ADMIN_SECRET_KEY;else process.env.ADMIN_SECRET_KEY=previous;});
+  const pg=new PGlite();
+  t.after(()=>pg.close());
+  const query:Query=async(sql,args)=>(await pg.query(sql,args)).rows as Awaited<ReturnType<Query>>;
+  await pg.exec(await readFile('src/db/schema.sql','utf8'));
+
+  const code=generateLicenseKey('pro');
+  const [key]=await query("INSERT INTO license_keys(key_code,email,plan,locale) VALUES($1,'buyer@example.com','pro','en') RETURNING id",[code]);
+  const request=(secret:string)=>new Request('https://sellpostly.com/api/admin/license-keys?'+new URLSearchParams({id:key.id}),{
+    method:'DELETE',headers:{'x-admin-key':secret},
+  });
+  const admin=licenseAdminHandlers(query);
+  assert.equal((await admin.DELETE(request('wrong'))).status,401);
+  const owner=await activateLicense(code,null,query);
+  assert.ok(owner);
+  assert.equal(await licensedSeller(code,query),owner);
+  assert.equal(await sellerPlan(owner,query),'pro');
+
+  const response=await admin.DELETE(request('test-admin-delete'));
+  assert.equal(response.status,200);
+  assert.deepEqual(await response.json(),{id:key.id});
+  assert.deepEqual(await query('SELECT id FROM license_keys WHERE id=$1',[key.id]),[]);
+  assert.equal(await activateLicense(code,null,query),null);
+  assert.equal(await licensedSeller(code,query),null);
+  assert.equal(await sellerPlan(owner,query),'free');
+  assert.equal((await admin.DELETE(request('test-admin-delete'))).status,404);
+});
+
+test('admin send and resend use the persisted locale for the email and exact PDF bytes',async(t)=>{
+  const pg=new PGlite();
+  t.after(()=>pg.close());
+  const query:Query=async(sql,args)=>(await pg.query(sql,args)).rows as Awaited<ReturnType<Query>>;
+  for(const [name,value] of Object.entries({ADMIN_SECRET_KEY:'attachments-admin',RESEND_API_KEY:'attachments-resend'})){
+    const previous=process.env[name];
+    process.env[name]=value;
+    t.after(()=>{if(previous===undefined)delete process.env[name];else process.env[name]=previous;});
+  }
+  await pg.exec(await readFile('src/db/schema.sql','utf8'));
+  const payloads:{subject:string;html:string;text:string;attachments:{filename:string;content:string}[]}[]=[];
+  const admin=licenseAdminHandlers(query,async(_url,init)=>{
+    payloads.push(JSON.parse(String(init?.body)));
+    return Response.json({id:'synthetic-email'});
+  });
+  const request=(value:object)=>new Request('https://sellpostly.com/api/admin/license-keys',{
+    method:'POST',headers:{'x-admin-key':'attachments-admin','content-type':'application/json'},
+    body:JSON.stringify(value),
+  });
+  for(const [locale,input,subject,greeting,instructions] of [
+    ['en','unknown','Your SellPostly Secret Key','Hello,','Open your dashboard and enter this Secret Key'],
+    ['fr',' FR ','Votre clé secrète SellPostly','Bonjour,','Ouvrez le tableau de bord et saisissez cette clé'],
+    ['es','es','Tu clave secreta de SellPostly','Hola,','Abre el panel e introduce esta clave'],
+    ['ar','ar','مفتاح SellPostly السري','مرحبًا،','افتح لوحة التحكم وأدخل المفتاح'],
+  ] as const){
+    payloads.length=0;
+    const sent=await admin.POST(request({action:'generate',plan:'pro',email:locale+'@example.com',locale:input}));
+    assert.equal(sent.status,200);
+    const key=await sent.json();
+    assert.equal(key.locale,locale);
+    const resent=await admin.POST(request({action:'resend',id:key.id,locale:locale==='en'?'es':'en'}));
+    assert.equal(resent.status,200);
+    assert.equal((await resent.json()).resend_count,1);
+    assert.equal(payloads.length,2);
+    const guide=await readFile('public/guides/sellpostly-guide-'+locale+'.pdf');
+    for(const email of payloads){
+      assert.equal(email.subject,subject);
+      assert.ok(email.html.includes('<p>'+greeting+'</p>'));
+      assert.ok(email.html.includes(instructions));
+      assert.ok(email.text.includes(greeting));
+      assert.ok(email.text.includes(instructions));
+      assert.ok(email.html.includes('lang="'+locale+'" dir="'+(locale==='ar'?'rtl':'ltr')+'"'));
+      assert.equal(email.attachments.length,1);
+      assert.equal(email.attachments[0].filename,'SellPostly-User-Guide-'+locale.toUpperCase()+'.pdf');
+      assert.deepEqual(Buffer.from(email.attachments[0].content,'base64'),guide);
+    }
+  }
 });
