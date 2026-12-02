@@ -1,4 +1,12 @@
 export const translations = {
+  "Completed": {fr:"Terminé",es:"Completado",ar:"مكتمل"},
+  "Mark Completed": {fr:"Marquer comme terminé",es:"Marcar como completado",ar:"وضع علامة مكتمل"},
+  "Delete Record": {fr:"Supprimer le dossier",es:"Eliminar registro",ar:"حذف السجل"},
+  "Record deleted.": {fr:"Dossier supprimé.",es:"Registro eliminado.",ar:"تم حذف السجل."},
+  "Permanently delete this order record?": {fr:"Supprimer définitivement cette commande ?",es:"¿Eliminar este pedido de forma permanente?",ar:"حذف سجل هذا الطلب نهائيًا؟"},
+  "Permanently delete this subscription record?": {fr:"Supprimer définitivement cet abonnement ?",es:"¿Eliminar esta suscripción de forma permanente?",ar:"حذف سجل هذا الاشتراك نهائيًا؟"},
+  "This subscription is linked to other records. Revoke it to block access.": {fr:"Cet abonnement est lié à d’autres dossiers. Révoquez-le pour bloquer l’accès.",es:"Esta suscripción está vinculada a otros registros. Revócala para bloquear el acceso.",ar:"يرتبط هذا الاشتراك بسجلات أخرى. ألغِه لمنع الوصول."},
+  "Orders with verified or held escrow funds cannot be deleted.": {fr:"Les commandes dont les fonds sous séquestre sont vérifiés ou retenus ne peuvent pas être supprimées.",es:"No se pueden eliminar pedidos con fondos en garantía verificados o retenidos.",ar:"لا يمكن حذف الطلبات التي لها أموال ضمان مؤكدة أو محتجزة."},
   "City": {fr:"Ville",es:"Ciudad",ar:"المدينة"},
   "Ordered Items": {fr:"Articles commandés",es:"Artículos del pedido",ar:"العناصر المطلوبة"},
   "Unit price": {fr:"Prix unitaire",es:"Precio unitario",ar:"سعر الوحدة"},

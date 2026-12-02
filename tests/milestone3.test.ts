@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 import { PGlite } from '@electric-sql/pglite';
 import { requireAdmin } from '../src/lib/admin-auth';
-import { overview,updateOrder,updatePayout,updateShop,updateSubscription,subscriptions } from '../src/lib/admin-service';
+import { deleteOrder,deleteSubscription,overview,updateOrder,updatePayout,updateShop,updateSubscription,subscriptions } from '../src/lib/admin-service';
 import { ensureActiveSubscription } from '../src/lib/subscription-access';
 import { publicShop } from '../src/lib/db';
 import { categories,validateShop } from '../src/app/shop/shop-data';
@@ -30,6 +30,7 @@ test('all admin routes reject unauthorized reads and writes before database acce
    const request=new Request('https://example.com',{headers:{'x-admin-key':'anything'}});
    assert.equal((await route.GET(request,{params:Promise.resolve({id:'invalid'})})).status,401);
    if('POST' in route)assert.equal((await route.POST(request,{params:Promise.resolve({id:'invalid'})})).status,401);
+   if('DELETE' in route)assert.equal((await route.DELETE(new Request(request,{method:'DELETE'}),{params:Promise.resolve({id:'invalid'})})).status,401);
   }
  }finally{if(secret!==undefined)process.env.ADMIN_SECRET_KEY=secret;}
 });
@@ -101,3 +102,59 @@ test('admin ledger transitions, store trust and subscription revocation are enfo
  }finally{await pg.close();}
 });
 
+
+test('admin direct orders can complete or cancel, and pending order deletion restores stock',async(t)=>{
+ const pg=new PGlite();
+ t.after(()=>pg.close());
+ const query:Query=async(sql,args)=>(await pg.query(sql,args)).rows as Awaited<ReturnType<Query>>;
+ await pg.exec(await readFile('src/db/schema.sql','utf8'));
+ const owner='b'.repeat(64);
+ await query("INSERT INTO subscriptions(owner_key,provider) VALUES($1,'master')",[owner]);
+ const catalog={shopMode:'personal',products:[{id:'product',name:'Canvas bag',stock:5}]};
+ const [shop]=await query("INSERT INTO shops(owner_key,slug,name,catalog) VALUES($1,'admin-direct-test','Direct Test',$2::jsonb) RETURNING id",[owner,JSON.stringify(catalog)]);
+ const details=JSON.stringify({items:[{id:'product',quantity:1}]});
+ const newOrder=async()=>(await query("INSERT INTO orders(shop_id,gross_amount,coin,network,payment_method,details) VALUES($1,20,'USD','COD','COD',$2::jsonb) RETURNING id",[shop.id,details]))[0].id as string;
+ const stock=async()=>Number((await query("SELECT personal_catalog->'products'->0->>'stock' AS stock FROM shops WHERE id=$1",[shop.id]))[0].stock);
+
+ const complete=await newOrder();
+ assert.equal((await updateOrder(complete,{action:'complete'},query)).status,'fulfilled');
+ assert.equal((await query('SELECT escrow_status,payment_verified_at FROM orders WHERE id=$1',[complete]))[0].escrow_status,'NONE');
+ assert.equal((await query('SELECT payment_verified_at FROM orders WHERE id=$1',[complete]))[0].payment_verified_at,null);
+
+ const cancelled=await newOrder();
+ assert.equal((await updateOrder(cancelled,{action:'cancel'},query)).status,'cancelled');
+ assert.equal(await stock(),4);
+ const deleted=await newOrder();
+ assert.equal(await stock(),3);
+ assert.deepEqual(await deleteOrder(deleted,query),{id:deleted});
+ assert.deepEqual(await query('SELECT id FROM orders WHERE id=$1',[deleted]),[]);
+ assert.equal(await stock(),4);
+ const history=await query("SELECT delta FROM stock_movements WHERE shop_id=$1 AND order_id IS NULL AND reason IN ('order','return') ORDER BY delta",[shop.id]);
+ assert.deepEqual(history.map(row=>row.delta),[-1,1]);
+ await assert.rejects(deleteOrder(deleted,query),{code:'RECORD_NOT_FOUND'});
+
+ const [escrow]=await query("INSERT INTO orders(shop_id,gross_amount,coin,network,tx_id) VALUES($1,100,'USDC','Polygon',$2) RETURNING id",[shop.id,'0x'+'2'.repeat(64)]);
+ await updateOrder(escrow.id,{action:'verify'},query);
+ await assert.rejects(deleteOrder(escrow.id,query),{code:'ESCROW_ORDER_HAS_VERIFIED_PAYMENT'});
+});
+
+test('admins can activate, revoke, and remove a standalone subscription',async(t)=>{
+ const pg=new PGlite();
+ t.after(()=>pg.close());
+ const query:Query=async(sql,args)=>(await pg.query(sql,args)).rows as Awaited<ReturnType<Query>>;
+ await pg.exec(await readFile('src/db/schema.sql','utf8'));
+ const owner='c'.repeat(64),linked='d'.repeat(64),source='e'.repeat(64);
+ await query("INSERT INTO subscriptions(owner_key,provider,status) VALUES($1,'crypto','revoked'),($2,'free','active'),($3,'master','active')",[owner,linked,source]);
+ assert.equal((await updateSubscription({owner_key:owner,action:'activate'},query)).status,'active');
+ assert.equal((await updateSubscription({owner_key:owner,action:'revoke'},query)).status,'revoked');
+ assert.equal((await deleteSubscription(owner,query)).owner_key,owner);
+ assert.deepEqual(await query('SELECT owner_key FROM subscriptions WHERE owner_key=$1',[owner]),[]);
+ await assert.rejects(deleteSubscription(owner,query),{code:'RECORD_NOT_FOUND'});
+ await query("INSERT INTO shops(owner_key,slug,name) VALUES($1,'linked-shop','Linked Shop')",[linked]);
+ await query('INSERT INTO shop_account_links(pro_owner,account_owner) VALUES($1,$2)',[source,linked]);
+ await assert.rejects(deleteSubscription(linked,query),{code:'SUBSCRIPTION_IN_USE'});
+ assert.equal((await query('SELECT pro_owner FROM shop_account_links WHERE account_owner=$1',[linked]))[0].pro_owner,source);
+ assert.deepEqual(await deleteSubscription(source,query),{owner_key:source});
+ assert.deepEqual(await query('SELECT pro_owner FROM shop_account_links WHERE account_owner=$1',[linked]),[]);
+ assert.equal((await query('SELECT owner_key FROM shops WHERE slug=$1',['linked-shop']))[0].owner_key,linked);
+});

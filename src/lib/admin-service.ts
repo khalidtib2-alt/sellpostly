@@ -22,18 +22,20 @@ export async function adminOrder(id:string,query:Query=run){
  if(!rows.length)throw new ApiError('RECORD_NOT_FOUND',404);return rows[0].record;
 }
 export const ADMIN_ORDER_UPDATE_SQL=`UPDATE orders SET
- status=CASE $2 WHEN 'verify' THEN 'held' WHEN 'release' THEN 'released' WHEN 'refund' THEN 'refunded' ELSE 'cancelled' END,
+ status=CASE $2 WHEN 'verify' THEN 'held' WHEN 'release' THEN 'released' WHEN 'refund' THEN 'refunded' WHEN 'complete' THEN 'fulfilled' ELSE 'cancelled' END,
  payment_verified_at=CASE WHEN $2='verify' THEN now() ELSE payment_verified_at END,
  force_released_at=CASE WHEN $2='release' AND escrow_release_at>now() AND $5::boolean THEN now() ELSE force_released_at END,
  details=details || jsonb_build_object('admin_actions',coalesce(details->'admin_actions','[]'::jsonb)||jsonb_build_array(jsonb_build_object('action',$2::text,'note',$3::text,'force_release',$5::boolean,'at',now())))
- WHERE id=$1::uuid AND payment_method='CRYPTO' AND (
+ WHERE id=$1::uuid AND (
+ (payment_method<>'CRYPTO' AND status='pending' AND $2 IN ('complete','cancel')) OR
+ (payment_method='CRYPTO' AND (
  ($2='verify' AND status='pending' AND tx_id IS NOT NULL AND tx_id=$4::text) OR
  ($2='release' AND status IN ('held','disputed') AND payment_verified_at IS NOT NULL AND (escrow_release_at<=now() OR ($5::boolean AND nullif(details->>'buyer_confirmed_at','') IS NOT NULL))) OR
- ($2='refund' AND status IN ('held','disputed')) OR ($2='cancel' AND status='pending'))
+ ($2='refund' AND status IN ('held','disputed')) OR ($2='cancel' AND status='pending'))))
  RETURNING id,status,payment_verified_at,escrow_release_at,force_released_at,gross_amount::text,commission_amount::text,net_amount::text`;
 export async function updateOrder(id:string,value:unknown,query:Query=run){
  uuid(id);const raw=object(value),action=text(raw.action,16);
- if(!['verify','release','refund','cancel'].includes(action))throw new ApiError('INVALID_INPUT');
+ if(!['verify','release','refund','cancel','complete'].includes(action))throw new ApiError('INVALID_INPUT');
  if(raw.forceRelease!==undefined&&typeof raw.forceRelease!=='boolean')throw new ApiError('INVALID_INPUT');
  const force=raw.forceRelease===true;
  if(force&&action!=='release')throw new ApiError('INVALID_INPUT');
@@ -48,6 +50,12 @@ export async function updateOrder(id:string,value:unknown,query:Query=run){
  }
  const rows=await query(ADMIN_ORDER_UPDATE_SQL,[id,action,note,verifiedTx,force]);
  if(!rows.length)throw new ApiError('TRANSITION_NOT_ALLOWED',409);return rows[0];
+}
+export async function deleteOrder(id:string,query:Query=run){
+ const [result]=await query('SELECT delete_admin_order($1::uuid) AS result',[uuid(id)]);
+ if(result?.result==='protected')throw new ApiError('ESCROW_ORDER_HAS_VERIFIED_PAYMENT',409);
+ if(result?.result!=='deleted')throw new ApiError('RECORD_NOT_FOUND',404);
+ return {id};
 }
 export async function adminPayout(id:string,query:Query=run){
  uuid(id);const rows=await query('SELECT id,shop_id,amount::text,coin,network,wallet,status,tx_id,created_at FROM payout_requests WHERE id=$1::uuid',[id]);
@@ -84,4 +92,17 @@ export async function updateSubscription(value:unknown,query:Query=run){
  if(!/^[a-f0-9]{64}$/.test(owner)||!['activate','revoke'].includes(action))throw new ApiError('INVALID_INPUT');
  const rows=await query(`UPDATE subscriptions SET status=CASE $2 WHEN 'activate' THEN 'active' ELSE 'revoked' END WHERE owner_key=$1 RETURNING owner_key,provider,status,verified_at`,[owner,action]);
  if(!rows.length)throw new ApiError('RECORD_NOT_FOUND',404);return rows[0];
+}
+
+export async function deleteSubscription(value:unknown,query:Query=run){
+ const owner=text(value,64);
+ if(!/^[a-f0-9]{64}$/.test(owner))throw new ApiError('INVALID_INPUT');
+ try{
+  const [row]=await query('SELECT delete_admin_subscription($1) AS deleted',[owner]);
+  if(!row?.deleted)throw new ApiError('RECORD_NOT_FOUND',404);
+  return {owner_key:owner};
+ }catch(error){
+  if((error as {code?:string})?.code==='23503')throw new ApiError('SUBSCRIPTION_IN_USE',409);
+  throw error;
+ }
 }

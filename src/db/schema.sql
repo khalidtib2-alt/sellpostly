@@ -505,6 +505,10 @@ CREATE INDEX IF NOT EXISTS stock_movements_shop_date ON stock_movements(shop_id,
 CREATE INDEX IF NOT EXISTS stock_movements_product ON stock_movements(shop_id,product_id,variant_id);
 CREATE UNIQUE INDEX IF NOT EXISTS stock_movements_order_line ON stock_movements(order_id,product_id,variant_id,reason) WHERE order_id IS NOT NULL;
 -- statement-breakpoint
+ALTER TABLE stock_movements DROP CONSTRAINT IF EXISTS stock_movements_order_id_fkey;
+-- statement-breakpoint
+ALTER TABLE stock_movements ADD CONSTRAINT stock_movements_order_id_fkey FOREIGN KEY (order_id) REFERENCES orders(id) ON DELETE SET NULL;
+-- statement-breakpoint
 CREATE OR REPLACE FUNCTION inventory_rows(product jsonb) RETURNS TABLE(variant_id text, variant_label text, sku text, stock integer)
 LANGUAGE sql IMMUTABLE AS $$
  SELECT variant->>'id',concat_ws(' / ',nullif(variant->>'size',''),nullif(variant->>'color','')),coalesce(variant->>'sku',''),(variant->>'stockCount')::integer
@@ -540,7 +544,7 @@ BEGIN
    IF saved IS NOT NULL AND EXISTS (
     SELECT 1 FROM inventory_rows(saved) before_row
     WHERE NOT EXISTS (SELECT 1 FROM inventory_rows(product) after_row WHERE after_row.variant_id=before_row.variant_id)
-     AND EXISTS (SELECT 1 FROM stock_movements m WHERE m.shop_id=NEW.id AND m.product_id=product->>'id' AND m.variant_id=before_row.variant_id AND m.reason='order'
+     AND EXISTS (SELECT 1 FROM stock_movements m WHERE m.shop_id=NEW.id AND m.product_id=product->>'id' AND m.variant_id=before_row.variant_id AND m.reason='order' AND m.order_id IS NOT NULL
       AND NOT EXISTS (SELECT 1 FROM stock_movements r WHERE r.order_id=m.order_id AND r.product_id=m.product_id AND r.variant_id=m.variant_id AND r.reason='return'))
    ) THEN RAISE EXCEPTION 'INVENTORY_IN_USE'; END IF;
    FOR change IN SELECT coalesce(a.variant_id,b.variant_id) AS variant_id,coalesce(a.variant_label,b.variant_label) AS variant_label,
@@ -560,7 +564,7 @@ BEGIN
   products := products||jsonb_build_array(product);
  END LOOP;
  IF EXISTS (
-  SELECT 1 FROM stock_movements m WHERE m.shop_id=NEW.id AND m.reason='order'
+  SELECT 1 FROM stock_movements m WHERE m.shop_id=NEW.id AND m.reason='order' AND m.order_id IS NOT NULL
    AND NOT EXISTS (SELECT 1 FROM jsonb_array_elements(products) p WHERE p->>'id'=m.product_id)
    AND NOT EXISTS (SELECT 1 FROM stock_movements r WHERE r.order_id=m.order_id AND r.product_id=m.product_id AND r.variant_id=m.variant_id AND r.reason='return')
  ) THEN RAISE EXCEPTION 'INVENTORY_IN_USE'; END IF;
@@ -658,6 +662,33 @@ $$;
 DROP TRIGGER IF EXISTS order_stock_movements ON orders;
 CREATE TRIGGER order_stock_movements AFTER INSERT OR UPDATE OF status,details ON orders FOR EACH ROW EXECUTE FUNCTION move_order_inventory();
 
+-- statement-breakpoint
+CREATE OR REPLACE FUNCTION delete_admin_order(p_id uuid) RETURNS text LANGUAGE plpgsql AS $$
+DECLARE selected orders%ROWTYPE;
+BEGIN
+ SELECT * INTO selected FROM orders WHERE id=p_id FOR UPDATE;
+ IF NOT FOUND THEN RETURN 'missing'; END IF;
+ IF selected.payment_method='CRYPTO' AND (selected.payment_verified_at IS NOT NULL OR selected.status IN ('held','disputed','released')) THEN
+  RETURN 'protected';
+ END IF;
+ -- Cancel pending orders first so the stock trigger returns their reservations.
+ IF selected.status='pending' THEN
+  UPDATE orders SET status='cancelled' WHERE id=p_id;
+ END IF;
+ DELETE FROM orders WHERE id=p_id;
+ RETURN 'deleted';
+END;
+$$;
+-- statement-breakpoint
+CREATE OR REPLACE FUNCTION delete_admin_subscription(p_owner text) RETURNS boolean LANGUAGE plpgsql AS $$
+BEGIN
+ PERFORM 1 FROM subscriptions WHERE owner_key=p_owner FOR UPDATE;
+ IF NOT FOUND THEN RETURN false; END IF;
+ DELETE FROM shop_account_links WHERE pro_owner=p_owner OR account_owner=p_owner;
+ DELETE FROM subscriptions WHERE owner_key=p_owner;
+ RETURN FOUND;
+END;
+$$;
 -- statement-breakpoint
 INSERT INTO stock_movements(shop_id,product_id,product_name,variant_id,variant_label,sku,delta,reason)
 SELECT s.id,p->>'id',p->>'name',i.variant_id,i.variant_label,i.sku,i.stock,'initial'
