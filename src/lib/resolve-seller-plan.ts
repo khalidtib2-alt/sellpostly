@@ -14,20 +14,24 @@ export function sellerCredential(request:Request,header:'x-pro-key'|'x-shop-key'
  for(const pair of (request.headers.get('cookie')||'').split(';')){const at=pair.indexOf('=');if(pair.slice(0,at).trim()===name)try{return decodeURIComponent(pair.slice(at+1)).trim();}catch{return '';}}
  return '';
 }
-type Dependencies={query?:Query;verifyKey?:(key:string)=>Promise<ProIdentity|null>};
+type Dependencies={query?:Query;verifyKey?:(key:string)=>Promise<ProIdentity|null>;requireKey?:boolean};
 export async function resolveSellerPlan(request:Request,deps:Dependencies={}){
  const query=deps.query||(async(sql,args)=>(await db()).query(sql,args)),key=sellerCredential(request,'x-pro-key'),token=sellerCredential(request,'x-shop-key');
- const issued=licenseFormat.test(key);
- const raw=key&&!issued?await (deps.verifyKey||verifyProKey)(key):null;
- if(!deps.query&&!process.env.DATABASE_URL)return raw?{...raw,tier:'pro' as const}:null;
+ const issued=licenseFormat.test(key.toUpperCase());
+ const verify=deps.verifyKey||verifyProKey;
+ if(!deps.query&&!process.env.DATABASE_URL){
+  const raw=key&&!issued?await verify(key):null;
+  return raw?{...raw,tier:'pro' as const}:null;
+ }
  const session=/^[a-f0-9]{64}$/i.test(token)?(await query("SELECT owner_key,provider FROM subscriptions WHERE owner_key=$1 AND provider='free' AND status='active'",[freeOwner(token)]))[0]:undefined;
- if(issued){
-  const owner=await licensedSeller(key,query);
+ if(/^SP-(?:PRO|B2B)-/i.test(key)){
+  const owner=await licensedSeller(key.toUpperCase(),query);
   if(owner&&session&&owner!==session.owner_key)throw new ShopError('LICENSE_ACCOUNT_CONFLICT',409);
   if(owner)return {ownerKey:owner,provider:'free' as const,tier:await sellerPlan(owner,query)};
  }
+ const raw=key&&!issued?await verify(key):null;
  const valid=raw&&await ensureActiveSubscription(raw,query)?raw:null;
- if(!valid)return session?{ownerKey:session.owner_key,provider:'free' as const,tier:await sellerPlan(session.owner_key,query)}:null;
+ if(!valid)return session&&!deps.requireKey?{ownerKey:session.owner_key,provider:'free' as const,tier:await sellerPlan(session.owner_key,query)}:null;
  let linked=(await query('SELECT account_owner FROM shop_account_links WHERE pro_owner=$1',[valid.ownerKey]))[0];
  if(session&&session.owner_key!==valid.ownerKey){
   if(linked&&linked.account_owner!==session.owner_key)throw new ShopError('LICENSE_ACCOUNT_CONFLICT',409);

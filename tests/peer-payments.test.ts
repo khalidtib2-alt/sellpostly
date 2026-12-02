@@ -5,6 +5,8 @@ import {PGlite} from '@electric-sql/pglite';
 import {validateShop,encodeShop,decodeShop} from '../src/app/shop/shop-data';
 import {normalizePayments,chooseEscrow,methodReady,containsCardData,validBankAccount,paymentUrl,paymentMethods} from '../src/app/shop/payment-config';
 import {translations} from '../src/app/translations';
+import {PUBLISH_SHOP_SQL,publicShop} from '../src/lib/db';
+import {savePaymentSettings} from '../src/lib/save-payment-settings';
 import type {Query} from '../src/lib/order-service';
 
 const payments=normalizePayments({TRON_USDT:{enabled:true,wallet:"TA4Wt1DUCqz6YegbnsmqsWC5uUfbdBqPxm"},BANK:{enabled:true,bank:'Bank',holder:'Independent Seller',account:'123456789012345678901234',swift:'ABCDMA22'},CARD_LINK:{enabled:true,url:'https://checkout.stripe.com/pay/seller'},PAYPAL:{enabled:true,destination:'seller@example.com'},PAYONEER:{enabled:true,destination:'https://payoneer.com/pay/seller'},WISE:{enabled:true,destination:'@seller'},USDC_DIRECT:{enabled:true,wallet:'0x'+'2'.repeat(40),network:'Polygon'},COD:{enabled:true}});
@@ -18,6 +20,31 @@ test('payment configuration is whitelisted, safely linked, translated and preser
  const restored=await decodeShop(await encodeShop(shop));assert.deepEqual(restored.payments,payments);assert.equal(restored.escrowGovernance,'optional_for_buyer');assert.ok(paymentMethods.every(m=>methodReady(payments,m)));
  for(const key of ['Payment Options','Seller Payment Methods','Bank Name','Account Holder Name','IBAN / 24-digit RIB','Pay by Card (External Checkout)','Enable Escrow Protection (USDC)','Pending Funding'] as const){assert.ok(translations[key].fr);assert.match(translations[key].ar,/[\u0600-\u06ff]/);}
  for(const method of paymentMethods)for(const policy of ['off','optional_for_buyer','required'] as const)for(const requested of [false,true])assert.equal(chooseEscrow(policy,method,requested),method==='USDC_DIRECT'&&policy!=='off'&&(policy==='required'||requested));
+});
+
+test('a seller can save a Whop card checkout link for their storefront and product checkout',async(t)=>{
+ const pg=new PGlite();
+ t.after(()=>pg.close());
+ const query:Query=async(sql,args)=>(await pg.query(sql,args)).rows as Awaited<ReturnType<Query>>;
+ await pg.exec(await readFile('src/db/schema.sql','utf8'));
+ await query("INSERT INTO subscriptions(owner_key,provider) VALUES('whop-seller','free')",[]);
+ const url='https://whop.com/checkout/plan_example';
+ const input={...shop,payments:{...payments,CARD_LINK:{enabled:true,url:' '+url+' '}}};
+ const result=await savePaymentSettings(input,{getItem:()=>null,setItem:()=>{}},async(path,init)=>{
+  assert.equal(path,'/api/shops');
+  const saved=validateShop(JSON.parse(String(init?.body)));
+  const [row]=await query(PUBLISH_SHOP_SQL,['whop-seller','whop-card-shop',saved.name,'',JSON.stringify(saved)]);
+  return Response.json({slug:row.slug});
+ });
+ assert.equal(result.shop.payments?.CARD_LINK.url,url);
+ const published=await publicShop(result.slug,query,'personal');
+ assert.ok(published?.payments);
+ assert.equal(published.payments.CARD_LINK.url,url);
+ assert.ok(methodReady(published.payments,'CARD_LINK'));
+ assert.ok(published.products.some(product=>product.id==='own'));
+ for(const language of ['fr','es','ar'] as const){
+  assert.match(translations['Hosted card links can use Whop, CMI, Payzone, YouCan Pay, Stripe, Gumroad, or Creem.'][language],/Whop/);
+ }
 });
 
 test('all direct methods have zero escrow/commission; optional and required USDC are enforced server-side; migrations rerun safely',async()=>{

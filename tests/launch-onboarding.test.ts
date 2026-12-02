@@ -5,6 +5,7 @@ import {readFile} from 'node:fs/promises';
 import {PGlite} from '@electric-sql/pglite';
 import {activateLicense,generateLicenseKey,issueWhopLicense,licenseAdminHandlers,licensedSeller,licenseFormat} from '../src/lib/license-keys';
 import {resolveSellerPlan} from '../src/lib/resolve-seller-plan';
+import {activateShopLicense} from '../src/lib/activate-shop-license';
 import {sellerPlan} from '../src/lib/seller-plan';
 import {backOfficePlan} from '../src/lib/back-office-service';
 import {handleWhopWebhook} from '../src/lib/whop-webhook';
@@ -90,7 +91,14 @@ test('admin send and resend, license redemption, and signed Whop delivery use lo
   assert.equal((await listing.json())[0].key_code,license.key_code);
 
   assert.equal(await licensedSeller(license.key_code,query),null);
-  const owner=await activateLicense(license.key_code,null,query);
+  const activate=(key:string)=>activateShopLicense(new Request('https://sellpostly.com/api/licenses/activate',{
+    method:'POST',headers:{origin:'https://sellpostly.com','content-type':'application/json'},
+    body:JSON.stringify({key:'  '+key.toLowerCase()+'\n'}),
+  }),query);
+  const adminActivation=await activate(license.key_code);
+  assert.equal(adminActivation.status,200);
+  assert.deepEqual(await adminActivation.json(),{valid:true,plan:'b2b'});
+  const owner=await licensedSeller(license.key_code,query);
   assert.ok(owner);
   assert.equal(await activateLicense(license.key_code,null,query),owner);
   assert.equal(await activateLicense(license.key_code,'another-owner',query),null);
@@ -119,7 +127,10 @@ test('admin send and resend, license redemption, and signed Whop delivery use lo
   assert.equal(deliveries.length,3);
   assert.equal(deliveries[2].payload.attachments[0].filename,'SellPostly-User-Guide-FR.pdf');
   const [whopLicense]=await query("SELECT * FROM license_keys WHERE whop_membership_id='mem_license'",[]);
-  assert.equal(await activateLicense(whopLicense.key_code,null,query),'whop-owner');
+  const whopActivation=await activate(whopLicense.key_code);
+  assert.equal(whopActivation.status,200);
+  assert.deepEqual(await whopActivation.json(),{valid:true,plan:'pro'});
+  assert.equal(await licensedSeller(whopLicense.key_code,query),'whop-owner');
   assert.equal(await sellerPlan('whop-owner',query),'pro');
   assert.equal((await handleWhopWebhook(webhook('membership.deactivated','evt-cancel',1),query,send)).status,200);
   assert.equal(await licensedSeller(whopLicense.key_code,query),null);

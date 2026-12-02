@@ -60,7 +60,7 @@
     ],
     [
       "How do the eight payment methods work?",
-      "Personal sellers can enable Bank Transfer (RIB / IBAN / SWIFT), a hosted Card Checkout Link (CMI, Payzone, YouCan Pay, Stripe, Gumroad or Creem), PayPal, Payoneer, Wise, USDC, TRON (USDT-TRC20), and Cash on Delivery. Availability depends on the seller’s setup. Card details are entered only on the external provider’s website; SellPostly never asks for a card number, CVV or expiry date."
+      "Personal sellers can enable Bank Transfer (RIB / IBAN / SWIFT), a hosted Card Checkout Link (Whop, CMI, Payzone, YouCan Pay, Stripe, Gumroad or Creem), PayPal, Payoneer, Wise, USDC, TRON (USDT-TRC20), and Cash on Delivery. Availability depends on the seller’s setup. Card details are entered only on the external provider’s website; SellPostly never asks for a card number, CVV or expiry date."
     ],
     [
       "When does USDC escrow protection apply?",
@@ -78,7 +78,7 @@
     ],
     [
       "Eight peer-to-peer payment choices",
-      "Personal sellers can enable Bank Transfer (RIB / IBAN / SWIFT), a hosted Card Checkout Link (CMI, Payzone, YouCan Pay, Stripe, Gumroad or Creem), PayPal, Payoneer, Wise, USDC, TRON (USDT-TRC20), and Cash on Delivery. Availability depends on the seller’s setup. Card details are entered only on the external provider’s website; SellPostly never asks for a card number, CVV or expiry date."
+      "Personal sellers can enable Bank Transfer (RIB / IBAN / SWIFT), a hosted Card Checkout Link (Whop, CMI, Payzone, YouCan Pay, Stripe, Gumroad or Creem), PayPal, Payoneer, Wise, USDC, TRON (USDT-TRC20), and Cash on Delivery. Availability depends on the seller’s setup. Card details are entered only on the external provider’s website; SellPostly never asks for a card number, CVV or expiry date."
     ],
     [
       "USDC-only escrow, chosen at checkout",

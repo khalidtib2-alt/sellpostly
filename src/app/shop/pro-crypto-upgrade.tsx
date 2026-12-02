@@ -1,20 +1,20 @@
 'use client';
 import {useEffect,useRef,useState} from 'react';
-import {b2bPlanPrice} from '../../lib/b2b-plan';
+import {paidPlans} from '../../lib/paid-plans';
+import WhopUpgradeLink from '../pricing/whop-upgrade-link';
 import QRCode from 'qrcode';
 import {useLanguage} from '../language-context';
 import {escrowReady,escrowWallet} from './escrow-config';
 const storage='sellpostly-pro-upgrade-receipt';
-const monthly=process.env.NEXT_PUBLIC_PRO_PRICE_USD||'15';
-const b2b=b2bPlanPrice(process.env.NEXT_PUBLIC_B2B_PLAN_PRICE);
-const lifetime=process.env.NEXT_PUBLIC_PRO_LIFETIME_PRICE_USD||'';
 type Receipt={email:string;tx_id:string;receipt_token:string};
 type Status={status:string;issued_license_key?:string;amount_usd?:string};
 export default function ProCryptoUpgrade({onActivate,initialPlan='monthly'}:{onActivate:(key:string)=>Promise<void>;initialPlan?:'monthly'|'b2b'}){
  const {t,language}=useLanguage(),canvas=useRef<HTMLCanvasElement>(null);
- const [email,setEmail]=useState(''),[tx,setTx]=useState(''),[coin,setCoin]=useState('USDC'),[plan,setPlan]=useState<string>(initialPlan);
+ const [email,setEmail]=useState(''),[tx,setTx]=useState(''),[coin,setCoin]=useState('USDC'),[plan,setPlan]=useState<'monthly'|'b2b'>(initialPlan);
  const [receipt,setReceipt]=useState<Receipt|null>(null),[status,setStatus]=useState<Status|null>(null),[busy,setBusy]=useState(false),[error,setError]=useState(false),[copied,setCopied]=useState(false),[duplicate,setDuplicate]=useState(false);
- const amount=plan==='b2b'?b2b:plan==='lifetime'?lifetime:monthly;
+ const amount=paidPlans[plan==='b2b'?'b2b':'pro'].monthlyUsd;
+ const price=new Intl.NumberFormat(language,{style:'currency',currency:'USD',maximumFractionDigits:0});
+ useEffect(()=>setPlan(initialPlan),[initialPlan]);
  useEffect(()=>{try{const saved=JSON.parse(localStorage.getItem(storage)||'null');if(saved&&typeof saved.email==='string'&&/^0x[0-9a-f]{64}$/.test(saved.tx_id)&&/^[a-f0-9]{64}$/.test(saved.receipt_token))setReceipt(saved);}catch{}},[]);
  useEffect(()=>{let active=true;if(escrowReady){const temp=document.createElement('canvas');QRCode.toCanvas(temp,escrowWallet,{width:192,margin:4}).then(()=>{if(active&&canvas.current){canvas.current.width=192;canvas.current.height=192;canvas.current.getContext('2d')?.drawImage(temp,0,0);}}).catch(()=>{});}return()=>{active=false;};},[receipt]);
  async function check(saved:Receipt){
@@ -28,11 +28,20 @@ export default function ProCryptoUpgrade({onActivate,initialPlan='monthly'}:{onA
  }
  const field='mt-1 w-full rounded-lg border border-slate-300 bg-white p-2';
  return <section className="mt-6 border-t border-slate-200 pt-5">
+ <div className="mb-5 grid gap-3 sm:grid-cols-2">
+ {(['pro','b2b'] as const).map(tier=><article key={tier} className="flex flex-col gap-2 rounded-xl border border-slate-200 p-3">
+  <h3 className="font-bold">{t(paidPlans[tier].title)}</h3>
+  <p><bdi>{price.format(paidPlans[tier].monthlyUsd)}</bdi> {t('per month')}</p>
+  <WhopUpgradeLink plan={tier} className="mt-auto rounded-lg bg-emerald-700 px-3 py-2 text-center font-semibold text-white">{t('Subscribe with Whop')}</WhopUpgradeLink>
+ </article>)}
+ </div>
  <h3 className="text-lg font-bold">{t('Pay with USDC / USDT (Polygon)')}</h3>
  <p className="my-2 text-sm text-slate-600">{t('Admin verifies your payment before issuing a Pro key. Monthly access lasts 30 days from approval.')}</p>
  {!escrowReady?<p role="status" className="rounded-lg bg-amber-50 p-3 text-amber-900">{t('Pro crypto checkout is unavailable. Use an existing license key or contact support.')}</p>:<>
  {!receipt&&<form onSubmit={submit} className="space-y-3">
- <label className="block">{t('Subscription Plan')}<select className={field} value={plan} onChange={e=>setPlan(e.target.value)}><option value="b2b">{t('Brand / Agency Plan')} - {b2b} USD / {t('Monthly')}</option><option value="monthly">{t('Monthly')} — {monthly} USD</option>{lifetime&&<option value="lifetime">{t('Lifetime')} — {lifetime} USD</option>}</select></label>
+ <label className="block">{t('Subscription Plan')}<select className={field} value={plan} onChange={e=>setPlan(e.target.value==='b2b'?'b2b':'monthly')}>
+ {Object.values(paidPlans).map(tier=><option key={tier.cryptoPlan} value={tier.cryptoPlan}>{t(tier.title)} · {price.format(tier.monthlyUsd)} {t('per month')}</option>)}
+ </select></label>
  <div className="flex flex-wrap items-center gap-4"><canvas ref={canvas} role="img" aria-label={t('Polygon payment address QR code')} className="h-40 w-40 bg-white"/><div><p className="font-bold" dir="ltr">{amount} {coin} · Polygon</p><label className="block">{t('Coin')}<select value={coin} onChange={e=>setCoin(e.target.value)} className={field}><option>USDC</option><option>USDT</option></select></label></div></div>
  <p className="text-sm">{t('Send only USDC or USDT on Polygon to this address. The QR contains the address only; enter the amount and network in your wallet.')}</p>
  <code dir="ltr" className="block break-all rounded-lg bg-slate-100 p-3 text-xs">{escrowWallet}</code>

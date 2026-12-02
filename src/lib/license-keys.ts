@@ -24,7 +24,8 @@ export function generateLicenseKey(plan: WhopPlan) {
 }
 
 export async function activateLicense(key: string, session: string|null, query:Query=run) {
-  if (!licenseFormat.test(key)) return null;
+  key=key.trim().toUpperCase();
+  if (!/^SP-(?:PRO|B2B)-[A-Z0-9-]+$/.test(key) || key.length>256) return null;
   const owner = createHash('sha256').update('sellpostly-issued-license:' + key).digest('hex');
   const [result] = await query('SELECT activate_license_key($1,$2,$3) AS owner_key', [key, session, owner]);
   return (result?.owner_key ?? null) as string|null;

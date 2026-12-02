@@ -1,14 +1,22 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {readFile} from 'node:fs/promises';
-import {monthlyProPrice,freeFeatures,proFeatures,pricingPaymentMethods,pricingMetadata,proUpgradeHref} from '../src/app/pricing/pricing-data';
+import {freeFeatures,proFeatures,pricingPaymentMethods,pricingMetadata,proUpgradeHref} from '../src/app/pricing/pricing-data';
 import {upgradePrice} from '../src/lib/pro-upgrade';
+import {paidPlans} from '../src/lib/paid-plans';
 import {translations,type Message} from '../src/app/translations';
 
-test('pricing displays the actual monthly upgrade amount and suppresses invalid configurations',()=>{
- const previous=process.env.NEXT_PUBLIC_PRO_PRICE_USD;
- try{for(const value of [undefined,'','15','19.99','0','-1','abc','15.123','9999999']){if(value===undefined)delete process.env.NEXT_PUBLIC_PRO_PRICE_USD;else process.env.NEXT_PUBLIC_PRO_PRICE_USD=value;const price=monthlyProPrice(value);if(price===null)assert.throws(()=>upgradePrice('monthly'));else assert.equal(price,upgradePrice('monthly'));}}
- finally{if(previous===undefined)delete process.env.NEXT_PUBLIC_PRO_PRICE_USD;else process.env.NEXT_PUBLIC_PRO_PRICE_USD=previous;}
+test('shop offers both Whop and crypto plans at the same advertised monthly prices',async()=>{
+ const modal=await readFile('src/app/shop/pro-crypto-upgrade.tsx','utf8');
+ const checkout=await readFile('src/app/pricing/whop-upgrade-link.tsx','utf8');
+ assert.match(modal,/<WhopUpgradeLink plan=\{tier\}/);
+ assert.match(checkout,/\/api\/checkout/);
+ for(const [tier,price] of [['pro',19],['b2b',49]] as const){
+  assert.equal(paidPlans[tier].monthlyUsd,price);
+  assert.equal(upgradePrice(paidPlans[tier].cryptoPlan),String(price));
+ }
+ assert.doesNotMatch(modal,/NEXT_PUBLIC_(?:PRO_PRICE_USD|B2B_PLAN_PRICE)|\$15\b|\b15 USD\b/);
+ assert.doesNotMatch(await readFile('src/app/translations.ts','utf8'),/\$15\b|\b15 USD\b/);
 });
 
 test('plan comparison and metadata cover requested capabilities in all languages and link to the real activation flow',async()=>{

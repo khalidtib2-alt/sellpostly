@@ -13,7 +13,7 @@ test('crypto upgrade is private, exact-priced, atomic, idempotent and revocable'
  try{
   const schema=await readFile('src/db/schema.sql','utf8');await pg.exec(schema);await pg.exec(schema);
   const input={email:'Buyer@Example.com',coin:'USDC',tx_id:'0x'+'A'.repeat(64),amount_usd:'0.01'};
-  const receipt=await requestUpgrade(input,query);assert.equal(receipt.amount_usd,'15.00');assert.equal(receipt.tx_id,'0x'+'a'.repeat(64));
+  const receipt=await requestUpgrade(input,query);assert.equal(receipt.amount_usd,'19.00');assert.equal(receipt.tx_id,'0x'+'a'.repeat(64));
   const status=()=>upgradeStatus(receipt.tx_id,'buyer@example.com',receipt.receipt_token,query);
   assert.equal((await status()).status,'pending');
   await assert.rejects(upgradeStatus(receipt.tx_id,'other@example.com',receipt.receipt_token,query));
@@ -52,7 +52,7 @@ test('crypto upgrade is private, exact-priced, atomic, idempotent and revocable'
   assert.ok(new Date(agencySub.expires_at).getTime()>Date.now()+29*86400000);
   assert.ok(new Date(agencySub.expires_at).getTime()<Date.now()+31*86400000);
   process.env.NEXT_PUBLIC_B2B_PLAN_PRICE='59.95';
-  assert.equal(upgradeInput({...input,plan:'b2b'}).amount,'59.95');
+  assert.equal(upgradeInput({...input,plan:'b2b'}).amount,'49');
  }finally{for(const key of ['NEXT_PUBLIC_ESCROW_WALLET','NEXT_PUBLIC_ESCROW_NETWORK','NEXT_PUBLIC_PRO_PRICE_USD','NEXT_PUBLIC_PRO_LIFETIME_PRICE_USD','NEXT_PUBLIC_B2B_PLAN_PRICE']){if(previous[key]===undefined)delete process.env[key];else process.env[key]=previous[key];}await pg.close();}
 });
 test('upgrade validation and admin authorization fail closed; existing master keys still work',async()=>{

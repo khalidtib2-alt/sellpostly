@@ -27,21 +27,17 @@ export default function ProGate({children,workspace='products'}:{children?:React
     check();return()=>{active=false;};
   },[]);
   async function activateIssued(issued:string){
-    const response=await fetch('/api/pro/verify',{method:'POST',headers:{...shopHeaders(localStorage),'x-pro-key':issued},cache:'no-store'});
+    const code=issued.trim();
+    const response=await fetch('/api/licenses/activate',{method:'POST',
+      headers:{...shopHeaders(localStorage),'Content-Type':'application/json'},
+      body:JSON.stringify({key:code}),cache:'no-store'});
     if(!response.ok)throw Error();
-    localStorage.setItem(proStorageKey,issued);setVerified(true);dialog.current?.close();
+    localStorage.setItem(proStorageKey,code);setVerified(true);dialog.current?.close();
   }
   async function activate(event:React.FormEvent){
     event.preventDefault();setBusy(true);setError(false);
     try{
-      const entered=key.trim();
-      const issued=/^SP-(?:PRO|B2B)(?:-[0-9A-F]{8}){4}$/i.test(entered);
-      const code=issued?entered.toUpperCase():entered;
-      const response=issued
-        ?await fetch('/api/licenses/activate',{method:'POST',headers:{...shopHeaders(localStorage),'Content-Type':'application/json'},body:JSON.stringify({key:code}),cache:'no-store'})
-        :await fetch('/api/pro/verify',{method:'POST',headers:{...shopHeaders(localStorage),'x-pro-key':code},cache:'no-store'});
-      if(!response.ok)throw Error();
-      localStorage.setItem(proStorageKey,code);setVerified(true);dialog.current?.close();
+      await activateIssued(key);
     }catch{setError(true);}finally{setBusy(false);}
   }
   async function startFree(){setBusy(true);setError(false);try{const r=await fetch('/api/shop/account',{method:'POST'});const value=await r.json();if(!r.ok||!value.key)throw Error();localStorage.setItem('sellpostly-free-shop-key',value.key);setFree(true);}catch{setError(true);}finally{setBusy(false);}}

@@ -1,4 +1,7 @@
 export const translations = {
+  "Subscribe with Whop": {fr:"S’abonner avec Whop",es:"Suscribirse con Whop",ar:"الاشتراك عبر Whop"},
+  "Hosted card links can use Whop, CMI, Payzone, YouCan Pay, Stripe, Gumroad, or Creem.": {fr:"Les liens de paiement par carte peuvent utiliser Whop, CMI, Payzone, YouCan Pay, Stripe, Gumroad ou Creem.",es:"Puedes usar enlaces de pago con tarjeta de Whop, CMI, Payzone, YouCan Pay, Stripe, Gumroad o Creem.",ar:"يمكن استخدام روابط الدفع بالبطاقة من Whop أو CMI أو Payzone أو YouCan Pay أو Stripe أو Gumroad أو Creem."},
+  "https://whop.com/checkout/plan_… or https://buy.stripe.com/…": {fr:"https://whop.com/checkout/plan_… ou https://buy.stripe.com/…",es:"https://whop.com/checkout/plan_… o https://buy.stripe.com/…",ar:"https://whop.com/checkout/plan_… أو https://buy.stripe.com/…"},
   "Completed": {fr:"Terminé",es:"Completado",ar:"مكتمل"},
   "Mark Completed": {fr:"Marquer comme terminé",es:"Marcar como completado",ar:"وضع علامة مكتمل"},
   "Delete Record": {fr:"Supprimer le dossier",es:"Eliminar registro",ar:"حذف السجل"},
@@ -6448,10 +6451,10 @@ export const translations = {
     "ar": "ثماني طرق دفع مباشرة بين المشتري والبائع",
     "es": "Ocho opciones de pago entre particulares"
   },
-  "Personal sellers can enable Bank Transfer (RIB / IBAN / SWIFT), a hosted Card Checkout Link (CMI, Payzone, YouCan Pay, Stripe, Gumroad or Creem), PayPal, Payoneer, Wise, USDC, TRON (USDT-TRC20), and Cash on Delivery. Availability depends on the seller’s setup. Card details are entered only on the external provider’s website; SellPostly never asks for a card number, CVV or expiry date.": {
-    "fr": "Les vendeurs peuvent activer le virement bancaire (RIB / IBAN / SWIFT), un lien de paiement par carte hébergé (CMI, Payzone, YouCan Pay, Stripe, Gumroad ou Creem), PayPal, Payoneer, Wise, USDC, TRON (USDT-TRC20) et le paiement à la livraison. Les options dépendent du vendeur. Les données de carte se saisissent uniquement chez le prestataire externe ; SellPostly ne demande ni numéro de carte, ni CVV, ni expiration.",
-    "ar": "يمكن للبائع تفعيل التحويل البنكي (RIB / IBAN / SWIFT)، ورابط دفع بالبطاقة مستضاف (CMI أو Payzone أو YouCan Pay أو Stripe أو Gumroad أو Creem)، وPayPal وPayoneer وWise وUSDC وTRON (USDT-TRC20) والدفع عند الاستلام. يعتمد التوفر على إعدادات البائع. تُدخل بيانات البطاقة لدى المزوّد الخارجي فقط؛ ولا يطلب SellPostly رقم البطاقة أو CVV أو تاريخ الانتهاء.",
-    "es": "Los vendedores personales pueden habilitar transferencia (RIB / IBAN / SWIFT), un enlace de pago con tarjeta (CMI, Payzone, YouCan Pay, Stripe, Gumroad o Creem), PayPal, Payoneer, Wise, USDC, TRON (USDT-TRC20) y contra reembolso. La disponibilidad depende del vendedor. Los datos de tarjeta solo se introducen en el proveedor externo; SellPostly nunca pide número, CVV ni caducidad."
+  "Personal sellers can enable Bank Transfer (RIB / IBAN / SWIFT), a hosted Card Checkout Link (Whop, CMI, Payzone, YouCan Pay, Stripe, Gumroad or Creem), PayPal, Payoneer, Wise, USDC, TRON (USDT-TRC20), and Cash on Delivery. Availability depends on the seller’s setup. Card details are entered only on the external provider’s website; SellPostly never asks for a card number, CVV or expiry date.": {
+    "fr": "Les vendeurs peuvent activer le virement bancaire (RIB / IBAN / SWIFT), un lien de paiement par carte hébergé (Whop, CMI, Payzone, YouCan Pay, Stripe, Gumroad ou Creem), PayPal, Payoneer, Wise, USDC, TRON (USDT-TRC20) et le paiement à la livraison. Les options dépendent du vendeur. Les données de carte se saisissent uniquement chez le prestataire externe ; SellPostly ne demande ni numéro de carte, ni CVV, ni expiration.",
+    "ar": "يمكن للبائع تفعيل التحويل البنكي (RIB / IBAN / SWIFT)، ورابط دفع بالبطاقة مستضاف (Whop أو CMI أو Payzone أو YouCan Pay أو Stripe أو Gumroad أو Creem)، وPayPal وPayoneer وWise وUSDC وTRON (USDT-TRC20) والدفع عند الاستلام. يعتمد التوفر على إعدادات البائع. تُدخل بيانات البطاقة لدى المزوّد الخارجي فقط؛ ولا يطلب SellPostly رقم البطاقة أو CVV أو تاريخ الانتهاء.",
+    "es": "Los vendedores personales pueden habilitar transferencia (RIB / IBAN / SWIFT), un enlace de pago con tarjeta (Whop, CMI, Payzone, YouCan Pay, Stripe, Gumroad o Creem), PayPal, Payoneer, Wise, USDC, TRON (USDT-TRC20) y contra reembolso. La disponibilidad depende del vendedor. Los datos de tarjeta solo se introducen en el proveedor externo; SellPostly nunca pide número, CVV ni caducidad."
   },
   "USDC-only escrow, chosen at checkout": {
     "fr": "Séquestre USDC choisi au paiement",

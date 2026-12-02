@@ -1,5 +1,5 @@
 import 'server-only';
-import {b2bPlanPrice} from './b2b-plan';
+import {paidPlans} from './paid-plans';
 import {locale} from './locale';
 import { createHash,randomBytes } from 'node:crypto';
 import { db } from './db';
@@ -9,8 +9,9 @@ import type { Query } from './order-service';
 const run:Query=async(sql,args)=>await (await db()).query(sql,args);
 export const digest=(value:string)=>createHash('sha256').update(value).digest('hex');
 export function upgradePrice(plan:string){
- if(plan==='b2b')return b2bPlanPrice(process.env.NEXT_PUBLIC_B2B_PLAN_PRICE);
- const configured=plan==='monthly'?(process.env.NEXT_PUBLIC_PRO_PRICE_USD||'15'):process.env.NEXT_PUBLIC_PRO_LIFETIME_PRICE_USD;
+ if(plan==='b2b')return String(paidPlans.b2b.monthlyUsd);
+ if(plan==='monthly')return String(paidPlans.pro.monthlyUsd);
+ const configured=process.env.NEXT_PUBLIC_PRO_LIFETIME_PRICE_USD;
  if(!configured||!/^\d{1,6}(\.\d{1,2})?$/.test(configured)||Number(configured)<=0)throw new ApiError('PLAN_UNAVAILABLE',503);
  return configured;
 }
