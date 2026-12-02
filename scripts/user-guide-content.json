@@ -1,0 +1,154 @@
+{
+"en": ["User Guide", "From Secret Key to your first fulfilled order", "Step", [
+["Activate your Secret Key", "Open dashboard|Enter your key|Check access", [
+"Open sellpostly.com/dashboard in the browser where you manage your shop. Keep the buyer email and Secret Key from your welcome message handy.",
+"Choose Activate Pro License. Paste the whole SP-PRO or SP-B2B key, including hyphens, and submit. On a new device, use the same key to open the same account. Treat it like a password.",
+"Switch between Overview, Inventory, Customers and Analytics. If you already have stores, confirm that their names and public links are present before creating another catalog.",
+"If activation fails, check for missing characters, a different shop account in this browser, or an inactive Whop membership. Ask support or your administrator to resend the onboarding email if you cannot find it."
+]],
+["Format posts and import with Chrome", "Open product|Review import|Copy and publish", [
+"Open the free formatter on the home page. Choose a platform and language, then start from an idea or paste product details. Include the audience, the offer, and the action you want readers to take.",
+"Generate a draft where AI is available. Edit the hook, body and caption. Confirm every feature, price and claim, then copy the result to your social composer and preview the post.",
+"From /extension, follow the installation instructions. On a supported product page, open the extension, inspect the extracted title, image, price and URL, and choose your destination.",
+"Send the item to My Shop for catalog review or open it in Creator Studio for media editing. For affiliate products, verify your tracking link and disclose your commercial relationship."
+]],
+["Create media in Creator Studio", "Load media|Crop and polish|Export or send", [
+"Open /studio and load a local product image or send one from your catalog or the extension. Start with the largest image you have permission to use.",
+"Set the crop and output size, then adjust the image. Add a short label or watermark that stays legible at thumbnail size. Preview the complete layout before export.",
+"Convert to WebP, PNG or JPG as needed. For a video cover, load a local MP4 or WebM and move to a sharp frame before capturing it.",
+"Download the asset or send it to My Shop, then review the product image in your catalog. Use the storefront QR feature for a published public link and test the code on a second device."
+]],
+["Publish Personal and Affiliate stores", "Choose store|Review catalog|Publish", [
+"Open /shop. Use Personal Store for products you fulfill and Affiliate Deals Shop for partner offers. Your two primary stores have separate catalogs, branding and buying paths. Paid plans add up to ten niche shops.",
+"Add a product manually, import a supported product URL, send it from Chrome, or use a supported catalog import. Review variants, price, photos, stock and merchant URL before saving.",
+"Set your logo and shop identity. For a Personal Store, set delivery and return policies, contact information and enabled payment methods. For Affiliate, disclose partner links and verify that the merchant checkout opens.",
+"Publish and open the public link in a separate browser session. Check the product page and a complete buyer path before sharing the shop in social profiles or a QR code."
+]],
+["Launch a product page and test COD", "Open landing page|Play the demo|Place test order", [
+"From a published catalog, share the product landing page under /lp. Confirm the price, images, variants, stock, policies and calls to action on mobile. Affiliate landing pages can be enabled per product.",
+"Add a supported demo link in the product editor. Open the public page, choose Watch Demo, and check playback or the provider fallback. Use footage you have permission to publish.",
+"Personal Stores support eight methods when configured: bank transfer, external card checkout, PayPal, Payoneer, Wise, USDC, TRON (USDT-TRC20) and cash on delivery (COD). Only eligible USDC can use escrow.",
+"Enable COD, set the delivery policy, and test the buyer flow: choose the product and variant, confirm quantity, enter delivery details, review the total and submit. In Overview, locate the order and verify fulfillment details before shipping."
+]],
+["Run your seller back office", "Record orders|Manage customers|Review performance", [
+"In Overview, choose the store and open the order. Verify direct payments with your provider or confirm COD fulfillment before recording payment. Add carrier and tracking information when shipping.",
+"In Inventory, choose store and variant, review available stock and movement history, and record corrections with a reason. Confirm returns and stock adjustments before accepting additional orders.",
+"In Customers, review purchase history and tags for follow-up. Open the order invoice, confirm seller identity, logo, line items and totals, then print or share the branded invoice as appropriate.",
+"In Analytics, select a date range and store, compare sales and order activity, and export where your plan allows it. B2B supports consolidated reporting. Reconcile the dashboard with your payment records regularly."
+]]
+]],
+"fr": ["Guide utilisateur", "De la clé secrète à votre première commande expédiée", "Étape", [
+["Activer votre clé secrète", "Ouvrir le tableau|Saisir la clé|Vérifier l’accès", [
+"Ouvrez sellpostly.com/dashboard dans le navigateur qui sert à gérer votre boutique. Gardez à portée de main l’adresse utilisée pour l’achat et la clé du message de bienvenue.",
+"Choisissez Activer la licence Pro. Collez la clé SP-PRO ou SP-B2B complète, tirets compris. Sur un nouvel appareil, utilisez cette même clé pour ouvrir le même compte. Gardez-la confidentielle.",
+"Parcourez Vue d’ensemble, Inventaire, Clients et Analyses. Si vous avez déjà publié des boutiques, vérifiez leurs noms et liens publics avant de créer un autre catalogue.",
+"En cas d’échec, vérifiez les caractères, le compte de boutique ouvert dans le navigateur et l’état de votre abonnement Whop. Demandez le renvoi du message de bienvenue si nécessaire."
+]],
+["Préparer une publication et importer avec Chrome", "Ouvrir la fiche|Vérifier l’import|Copier et publier", [
+"Ouvrez le formateur gratuit sur l’accueil. Choisissez une plateforme et une langue. Saisissez une idée ou les détails du produit, puis précisez le public et l’action attendue.",
+"Générez un brouillon si l’IA est disponible. Retravaillez l’accroche et la légende. Vérifiez le prix, les caractéristiques et les promesses avant de copier le texte dans votre réseau social.",
+"Depuis /extension, suivez les instructions d’installation. Sur une fiche compatible, ouvrez l’extension et contrôlez le titre, l’image, le prix et le lien détectés.",
+"Envoyez la fiche vers Ma boutique ou ouvrez-la dans le studio pour préparer son image. En affiliation, vérifiez le lien de suivi et indiquez clairement la relation commerciale."
+]],
+["Créer vos médias dans le studio", "Charger un média|Retoucher|Exporter ou envoyer", [
+"Ouvrez /studio et chargez une image locale ou envoyez-en une depuis le catalogue ou l’extension. Utilisez un fichier de bonne qualité dont vous détenez les droits.",
+"Choisissez le cadrage et les dimensions, puis ajustez le rendu. Ajoutez une courte étiquette ou un filigrane lisible même en miniature. Contrôlez l’aperçu.",
+"Exportez au format WebP, PNG ou JPG selon le besoin. Pour une couverture vidéo, chargez un MP4 ou WebM local, choisissez une image nette et capturez-la.",
+"Téléchargez le fichier ou envoyez-le dans Ma boutique, puis vérifiez sa fiche produit. Créez un code QR pour une boutique déjà publiée et testez-le sur un autre appareil."
+]],
+["Publier une boutique personnelle ou affiliée", "Choisir la boutique|Vérifier le catalogue|Publier", [
+"Ouvrez /shop. Choisissez Boutique personnelle pour les produits que vous expédiez et Boutique affiliée pour les offres partenaires. Les deux boutiques principales ont des catalogues distincts. Les offres payantes ajoutent jusqu’à dix boutiques de niche.",
+"Ajoutez un produit manuellement, importez une URL compatible, envoyez-le depuis Chrome ou importez un catalogue pris en charge. Vérifiez variantes, prix, photos, disponibilité et lien marchand.",
+"Préparez le logo et l’identité. Pour la boutique personnelle, indiquez les conditions de livraison et de retour, le contact et les paiements. En affiliation, affichez la divulgation et testez le paiement du partenaire.",
+"Publiez et ouvrez le lien public dans une session distincte. Testez une fiche produit et le parcours d’achat avant de partager le lien ou le code QR."
+]],
+["Lancer une page produit et tester le paiement à la livraison", "Ouvrir la page|Lire la vidéo|Tester la commande", [
+"Depuis un catalogue publié, partagez la page /lp. Vérifiez sur mobile le prix, les variantes, le stock, les images et les conditions. L’activation d’une page affiliée se règle par produit.",
+"Ajoutez une vidéo compatible dans la fiche. Ouvrez la page publique, lancez la démonstration et vérifiez que le lecteur ou le lien externe fonctionne. Utilisez une vidéo autorisée.",
+"Huit paiements peuvent être activés : virement bancaire, carte via un lien externe, PayPal, Payoneer, Wise, USDC, TRON (USDT-TRC20) et paiement à la livraison. Seul l’USDC admissible peut utiliser le séquestre.",
+"Activez le paiement à la livraison. Testez le choix de la variante et de la quantité, l’adresse, le total puis l’envoi de la commande. Retrouvez-la dans la vue d’ensemble et vérifiez les détails avant expédition."
+]],
+["Gérer les opérations de vente", "Traiter les commandes|Suivre les clients|Analyser les ventes", [
+"Dans Vue d’ensemble, choisissez la boutique puis ouvrez la commande. Vérifiez le paiement auprès du prestataire ou confirmez la livraison avant d’enregistrer le paiement. Ajoutez le transporteur et le suivi.",
+"Dans Inventaire, sélectionnez la boutique et la variante. Consultez le stock et l’historique des mouvements, puis indiquez le motif de chaque correction. Contrôlez les retours avant de réajuster les quantités.",
+"Dans Clients, consultez les achats et les étiquettes pour préparer vos suivis. Ouvrez la facture d’une commande, vérifiez le logo, le vendeur, les articles et les totaux, puis imprimez-la ou partagez-la.",
+"Dans Analyses, choisissez la période et la boutique, comparez ventes et commandes, puis exportez si votre offre le permet. B2B propose des rapports consolidés. Rapprochez régulièrement vos ventes des paiements."
+]]
+]],
+"es": ["Guía de usuario", "De la clave secreta a tu primer pedido entregado", "Paso", [
+["Activa tu clave secreta", "Abre el panel|Introduce la clave|Comprueba el acceso", [
+"Abre sellpostly.com/dashboard en el navegador donde gestionas tu tienda. Ten a mano el correo de compra y la clave del mensaje de bienvenida.",
+"Elige Activar licencia Pro. Pega la clave SP-PRO o SP-B2B entera, incluidos los guiones. Usa la misma clave en otro dispositivo para acceder a la misma cuenta. Guárdala como una contraseña.",
+"Visita Resumen, Inventario, Clientes y Analítica. Si ya tienes tiendas, comprueba sus nombres y enlaces públicos antes de crear otro catálogo.",
+"Si falla la activación, revisa los caracteres, la cuenta de tienda abierta y el estado de tu suscripción Whop. Si no tienes el correo de bienvenida, pide que lo reenvíen."
+]],
+["Prepara publicaciones e importa con Chrome", "Abre el producto|Revisa la importación|Copia y publica", [
+"Abre el formateador gratuito en la página de inicio. Elige la plataforma y el idioma. Introduce una idea o los datos del producto, el público y la acción que esperas.",
+"Genera un borrador si la IA está disponible. Revisa el inicio, el texto y los datos del producto. Comprueba las afirmaciones y el precio antes de copiar el resultado a tu red social.",
+"Sigue las instrucciones de instalación en /extension. Abre una ficha compatible, ejecuta la extensión y revisa el título, la imagen, el precio y el enlace detectados.",
+"Envía el artículo a Mi tienda o ábrelo en el estudio para editar la imagen. Si el producto es de afiliación, comprueba el enlace de seguimiento e indica la relación comercial."
+]],
+["Crea imágenes en Creator Studio", "Carga un archivo|Ajusta la imagen|Exporta o envía", [
+"Abre /studio y carga una foto local, o envíala desde el catálogo o la extensión. Usa una imagen de alta calidad para la que tengas permiso.",
+"Elige el encuadre y las dimensiones de salida. Ajusta la imagen, añade una etiqueta o marca de agua legible en miniatura y revisa la vista previa.",
+"Exporta en WebP, PNG o JPG según tu necesidad. Para una portada de vídeo, carga un MP4 o WebM local, busca un fotograma nítido y captúralo.",
+"Descarga el archivo o envíalo a Mi tienda y revisa la ficha. Genera un código QR para una tienda publicada y pruébalo desde otro dispositivo."
+]],
+["Publica tiendas personales y de afiliados", "Elige la tienda|Revisa el catálogo|Publica", [
+"En /shop, elige Tienda personal para tus propios productos y Tienda de afiliados para ofertas de terceros. Las dos tiendas principales tienen catálogos separados. Los planes de pago añaden hasta diez tiendas de nicho.",
+"Añade el artículo manualmente, importa una URL compatible, envíalo desde Chrome o usa una importación de catálogo admitida. Comprueba variantes, precio, imágenes, stock y enlace comercial.",
+"Añade el logotipo y la identidad. En la tienda personal, configura contacto, devoluciones, envío y pagos. En afiliación, incluye el aviso correspondiente y verifica el pago en el comercio externo.",
+"Publica y abre el enlace público en otra sesión del navegador. Recorre una ficha y el flujo de compra antes de compartir el enlace o el código QR."
+]],
+["Publica una página de producto y prueba el contra reembolso", "Abre la página|Prueba el vídeo|Haz un pedido", [
+"Desde un catálogo publicado, comparte la página /lp. En un móvil, revisa el precio, las variantes, el stock, las fotos, las condiciones y los botones. Activa la página de afiliación por producto.",
+"En la ficha, añade un enlace de demostración compatible. En la página pública, inicia la reproducción y comprueba el reproductor o el enlace externo. Publica solo material autorizado.",
+"Puedes habilitar ocho métodos: transferencia bancaria, tarjeta en un sitio externo, PayPal, Payoneer, Wise, USDC, TRON (USDT-TRC20) y contra reembolso. El depósito de garantía se limita a pagos USDC elegibles.",
+"Activa el contra reembolso. Elige variante y cantidad, introduce la dirección, revisa el total y envía un pedido de prueba. Búscalo en Resumen y comprueba sus datos antes de preparar el envío."
+]],
+["Gestiona pedidos, clientes y ventas", "Registra pedidos|Consulta clientes|Analiza ventas", [
+"En Resumen, elige una tienda y abre el pedido. Verifica el pago con tu proveedor o confirma la entrega contra reembolso antes de registrar el cobro. Añade el transportista y el seguimiento.",
+"En Inventario, elige tienda y variante. Revisa el stock y sus movimientos. Registra los ajustes con su motivo y confirma las devoluciones antes de volver a ofrecer las unidades.",
+"En Clientes, revisa el historial y las etiquetas para el seguimiento. Abre la factura del pedido y comprueba el vendedor, logotipo, conceptos y totales antes de imprimirla o compartirla.",
+"En Analítica, elige período y tienda, compara ventas y pedidos y exporta si tu plan lo permite. B2B ofrece informes consolidados. Contrasta las cifras con tus registros de cobro."
+]]
+]],
+"ar": ["دليل المستخدم", "من تفعيل المفتاح السري إلى تنفيذ أول طلب", "الخطوة", [
+["تفعيل المفتاح السري", "افتح لوحة التحكم|أدخل المفتاح|تحقّق من الوصول", [
+"افتح sellpostly.com/dashboard من المتصفح الذي تستخدمه لإدارة متجرك. جهّز بريد الشراء والمفتاح السري الموجود في رسالة الترحيب.",
+"اختر تفعيل ترخيص Pro. ألصق مفتاح SP-PRO أو SP-B2B كاملًا مع الشرطات. استخدم المفتاح نفسه على جهاز آخر للوصول إلى الحساب ذاته، واحفظه بسرية مثل كلمة المرور.",
+"تفقّد أقسام النظرة العامة والمخزون والعملاء والتحليلات. إذا كانت لديك متاجر منشورة، فتحقّق من أسمائها وروابطها العامة قبل إنشاء كتالوج جديد.",
+"إذا تعذّر التفعيل، فتحقّق من أحرف المفتاح ومن حساب المتجر المفتوح في المتصفح وحالة اشتراك Whop. اطلب إعادة إرسال رسالة الترحيب إذا فقدتها."
+]],
+["تنسيق المنشورات والاستيراد عبر Chrome", "افتح المنتج|راجع الاستيراد|انسخ وانشر", [
+"افتح أداة التنسيق المجانية من الصفحة الرئيسية. اختر المنصة واللغة، وأدخل فكرة أو معلومات المنتج، ثم حدّد الجمهور والإجراء المطلوب.",
+"أنشئ مسودة عند توفر الذكاء الاصطناعي. راجع المقدّمة والنص والسعر ومواصفات المنتج، ثم انسخ المنشور إلى منصتك وافحص المعاينة قبل النشر.",
+"اتبع تعليمات التثبيت في /extension. على صفحة منتج مدعومة، افتح الإضافة وتحقّق من العنوان والصورة والسعر والرابط الذي استخرجته.",
+"أرسل المنتج إلى متجري أو افتحه في الاستوديو لتحرير الصورة. إذا كان المنتج تابعًا لشريك، فاختبر رابط التتبّع وافصح عن العلاقة التجارية."
+]],
+["إنشاء الوسائط في استوديو المبدع", "حمّل الملف|عدّل الصورة|صدّر أو أرسل", [
+"افتح /studio وحمّل صورة محلية أو أرسلها من الكتالوج أو الإضافة. اختر صورة عالية الجودة لديك إذن لاستخدامها.",
+"اضبط الاقتصاص وأبعاد المخرجات ثم حسّن الصورة. أضف تسمية قصيرة أو علامة مائية تُقرأ حتى في الصورة المصغّرة، وراجع المعاينة.",
+"صدّر الصورة بصيغة WebP أو PNG أو JPG. لإنشاء غلاف فيديو، حمّل ملف MP4 أو WebM محليًا، واختر إطارًا واضحًا والتقطه.",
+"نزّل الملف أو أرسله إلى متجري ثم افحص صفحة المنتج. أنشئ رمز QR لمتجر منشور واختبره من جهاز آخر."
+]],
+["نشر المتجر الشخصي ومتجر العروض التابعة", "اختر المتجر|راجع الكتالوج|انشر", [
+"افتح /shop. اختر المتجر الشخصي للمنتجات التي تبيعها، ومتجر العروض التابعة لعروض الشركاء. لكل متجر أساسي كتالوج مستقل. تضيف الخطط المدفوعة حتى عشرة متاجر متخصصة.",
+"أضف المنتج يدويًا أو استورده من رابط مدعوم أو عبر Chrome أو من كتالوج مدعوم. راجع الخيارات والسعر والصور والمخزون ورابط التاجر.",
+"اضبط الشعار وهوية المتجر. للمتجر الشخصي، أضف بيانات التواصل وسياسة الشحن والإرجاع وطرق الدفع. للعروض التابعة، أضف الإفصاح واختبر صفحة الدفع لدى الشريك.",
+"انشر المتجر وافتح رابطه العام في جلسة متصفح منفصلة. اختبر صفحة المنتج ومسار الشراء قبل مشاركة الرابط أو رمز QR."
+]],
+["إطلاق صفحة منتج واختبار الدفع عند الاستلام", "افتح صفحة المنتج|شغّل العرض|اختبر الطلب", [
+"شارك صفحة /lp بعد نشر الكتالوج. راجع السعر والصور والخيارات والمخزون والسياسات والأزرار على الهاتف. يمكنك تفعيل صفحة مستقلة لكل منتج تابع.",
+"أضف رابط فيديو مدعومًا في محرر المنتج. افتح الصفحة العامة وشغّل العرض للتحقّق من المشغّل أو الرابط الخارجي. احرص على نشر الفيديوهات المصرّح بها فقط.",
+"يمكن تفعيل ثماني طرق دفع: التحويل البنكي، البطاقة عبر موقع خارجي، PayPal وPayoneer وWise وUSDC وTRON (USDT-TRC20) والدفع عند الاستلام. الضمان متاح فقط لدفعات USDC المؤهلة.",
+"فعّل الدفع عند الاستلام. اختر المنتج والكمية وأدخل عنوان التوصيل، ثم راجع الإجمالي وأرسل طلبًا تجريبيًا. اعثر عليه في النظرة العامة وتحقّق من بياناته قبل الشحن."
+]],
+["إدارة عمليات البيع والعملاء", "عالج الطلبات|تابع العملاء|حلّل المبيعات", [
+"من النظرة العامة، اختر المتجر وافتح الطلب. تحقّق من الدفعة لدى مزوّد الدفع أو أكّد التوصيل قبل تسجيل التحصيل. أضف شركة الشحن ورقم التتبّع.",
+"في المخزون، اختر المتجر وخيار المنتج. راجع الكمية وسجل الحركات، وسجّل سبب كل تعديل. تحقّق من المرتجعات قبل إعادة الوحدات إلى المخزون المتاح.",
+"في العملاء، راجع سجل الشراء والعلامات لاختيار المتابعة المناسبة. افتح فاتورة الطلب وتحقّق من اسم البائع والشعار والبنود والإجمالي قبل طباعتها أو مشاركتها.",
+"في التحليلات، حدّد الفترة والمتجر وقارن المبيعات والطلبات وصدّر البيانات إذا كانت خطتك تسمح بذلك. توفر خطة B2B تقارير مجمّعة. طابق الأرقام دوريًا مع سجلات الدفع."
+]]
+]]
+}

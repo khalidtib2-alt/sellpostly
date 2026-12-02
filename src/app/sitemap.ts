@@ -2,7 +2,6 @@ import {publicStorefrontEntries} from '../lib/public-storefront';
 import {productShareUrl} from './shop/product-links';
 import type { MetadataRoute } from "next";
 import guides from "./guide-data.json";
-import { siteUrl } from "./site";
 
 // Query published URLs at runtime so build-time prerender cannot run database migrations.
 export const dynamic='force-dynamic';

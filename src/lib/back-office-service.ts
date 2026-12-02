@@ -20,8 +20,10 @@ const saleFields=`o.id,o.shop_id,s.name AS store_name,o.invoice_number,o.source,
 export async function backOfficePlan(owner:string,query:Query=run):Promise<BackOfficePlan>{
  const [row]=await query(`SELECT CASE WHEN seller_effective_plan($1)<>'pro' THEN 'free'
   WHEN EXISTS(SELECT 1 FROM whop_memberships w WHERE w.owner_key=$1 AND w.active AND w.plan='b2b') THEN 'b2b'
+  WHEN EXISTS(SELECT 1 FROM license_keys k WHERE k.user_id=$1 AND k.status='active' AND k.whop_membership_id IS NULL AND k.plan='b2b') THEN 'b2b'
   WHEN r.plan='b2b' THEN 'b2b'
   WHEN EXISTS(SELECT 1 FROM whop_memberships w WHERE w.owner_key=$1 AND w.active AND w.plan='pro') THEN 'pro'
+  WHEN EXISTS(SELECT 1 FROM license_keys k WHERE k.user_id=$1 AND k.status='active' AND k.whop_membership_id IS NULL AND k.plan='pro') THEN 'pro'
   WHEN r.plan='lifetime' THEN 'free'
   ELSE 'pro' END AS plan
  FROM (SELECT $1::text AS owner) requested

@@ -36,6 +36,6 @@ test('sync preserves revocation/expiry and ownership boundaries; an existing lic
 });
 test('activation and shop mutations forward both credentials; niche errors remain specific and localized',async()=>{
  assert.deepEqual(shopHeaders({getItem:k=>k==='sellpostly-pro-key'?' active-key ':' session-token '}),{'x-pro-key':'active-key','x-shop-key':'session-token'});
- const gate=await readFile('src/app/shop/pro-gate.tsx','utf8');assert.ok(gate.includes("headers:{...shopHeaders(localStorage),'x-pro-key':issued}"));assert.ok(gate.includes("headers:{...shopHeaders(localStorage),'x-pro-key':key.trim()}"));const builder=await readFile('src/app/shop/shop-builder.tsx','utf8');assert.ok(builder.includes("credentials:'same-origin',headers:{'Content-Type':'application/json',...shopHeaders(localStorage)}"));
+ const gate=await readFile('src/app/shop/pro-gate.tsx','utf8');assert.ok(gate.includes("headers:{...shopHeaders(localStorage),'x-pro-key':issued}"));assert.ok(gate.includes("headers:{...shopHeaders(localStorage),'x-pro-key':code}"));const builder=await readFile('src/app/shop/shop-builder.tsx','utf8');assert.ok(builder.includes("credentials:'same-origin',headers:{'Content-Type':'application/json',...shopHeaders(localStorage)}"));
  const source=await readFile('src/app/shop/multi-shop-switcher.tsx','utf8');for(const code of ['AUTH_REQUIRED','PRO_PLAN_REQUIRED','SLUG_UNAVAILABLE','NICHE_LIMIT_REACHED','LICENSE_ACCOUNT_CONFLICT','DATABASE_SCHEMA_REQUIRED'])assert.ok(source.includes(code),code);
 });

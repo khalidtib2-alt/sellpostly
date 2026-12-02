@@ -26,7 +26,7 @@ test('compact storefront cards use centered landscape frames without reserved em
 
 test('the shared guide documents all current tools, payment methods, escrow and truthful Pro pricing',()=>{
  assert.equal(guide.features.length,6);assert.equal(guide.faq.length,5);assert.equal(guide.seller.length,4);assert.equal(guide.buyer.length,3);
- const text=[...guide.features,...guide.seller,...guide.buyer,...guide.faq].flat().join(' ');for(const phrase of ['Personal Store','Affiliate Deals Shop','Amazon','AliExpress','Etsy','RIB / IBAN / SWIFT','CMI','Payzone','YouCan Pay','Stripe','Gumroad','Creem','PayPal','Payoneer','Wise','USDC','Cash on Delivery','pending_funding','held','released','/tools','WebP','PNG','JPG','QR','YouTube','TikTok','Reels','Vimeo','MP4','Pro license'])assert.ok(text.includes(phrase),phrase);
+ const text=[...guide.features,...guide.seller,...guide.buyer,...guide.faq].flat().join(' ');for(const phrase of ['Personal Store','Affiliate Deals Shop','Amazon','AliExpress','Etsy','RIB / IBAN / SWIFT','CMI','Payzone','YouCan Pay','Stripe','Gumroad','Creem','PayPal','Payoneer','Wise','USDC','TRON (USDT-TRC20)','Cash on Delivery','pending_funding','held','released','/studio','WebP','PNG','JPG','QR','YouTube','TikTok','Reels','Vimeo','MP4','Pro license'])assert.ok(text.includes(phrase),phrase);
  for(const key of [...guide.features,...guide.faq,...guide.seller,...guide.buyer].flat()){const translated=translations[key as keyof typeof translations];assert.ok(translated?.fr,key);assert.match(translated?.ar||'',/[\u0600-\u06ff]/,key);}
 });
 test('localized metadata and structured data target commerce without unsupported free-store claims or private payment data',()=>{

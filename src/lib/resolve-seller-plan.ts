@@ -6,6 +6,7 @@ import {ensureActiveSubscription} from './subscription-access';
 import {sellerPlan} from './seller-plan';
 import {ShopError} from './multi-shop-service';
 import type {Query} from './order-service';
+import {licenseFormat, licensedSeller} from './license-keys';
 export const freeOwner=(token:string)=>createHash('sha256').update('sellpostly-free:'+token).digest('hex');
 export function sellerCredential(request:Request,header:'x-pro-key'|'x-shop-key'){
  const explicit=request.headers.get(header)?.trim();if(explicit)return explicit;
@@ -16,9 +17,15 @@ export function sellerCredential(request:Request,header:'x-pro-key'|'x-shop-key'
 type Dependencies={query?:Query;verifyKey?:(key:string)=>Promise<ProIdentity|null>};
 export async function resolveSellerPlan(request:Request,deps:Dependencies={}){
  const query=deps.query||(async(sql,args)=>(await db()).query(sql,args)),key=sellerCredential(request,'x-pro-key'),token=sellerCredential(request,'x-shop-key');
- const raw=key?await (deps.verifyKey||verifyProKey)(key):null;
+ const issued=licenseFormat.test(key);
+ const raw=key&&!issued?await (deps.verifyKey||verifyProKey)(key):null;
  if(!deps.query&&!process.env.DATABASE_URL)return raw?{...raw,tier:'pro' as const}:null;
  const session=/^[a-f0-9]{64}$/i.test(token)?(await query("SELECT owner_key,provider FROM subscriptions WHERE owner_key=$1 AND provider='free' AND status='active'",[freeOwner(token)]))[0]:undefined;
+ if(issued){
+  const owner=await licensedSeller(key,query);
+  if(owner&&session&&owner!==session.owner_key)throw new ShopError('LICENSE_ACCOUNT_CONFLICT',409);
+  if(owner)return {ownerKey:owner,provider:'free' as const,tier:await sellerPlan(owner,query)};
+ }
  const valid=raw&&await ensureActiveSubscription(raw,query)?raw:null;
  if(!valid)return session?{ownerKey:session.owner_key,provider:'free' as const,tier:await sellerPlan(session.owner_key,query)}:null;
  let linked=(await query('SELECT account_owner FROM shop_account_links WHERE pro_owner=$1',[valid.ownerKey]))[0];

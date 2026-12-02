@@ -408,8 +408,51 @@ CREATE TABLE IF NOT EXISTS whop_memberships (
 -- statement-breakpoint
 CREATE INDEX IF NOT EXISTS whop_memberships_active_owner ON whop_memberships(owner_key,plan) WHERE active;
 -- statement-breakpoint
+CREATE TABLE IF NOT EXISTS license_keys (
+ id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+ key_code text NOT NULL UNIQUE,
+ email text NOT NULL,
+ user_id text REFERENCES subscriptions(owner_key) ON DELETE RESTRICT,
+ plan text NOT NULL CHECK (plan IN ('pro','b2b')),
+ locale text NOT NULL CHECK (locale IN ('en','fr','es','ar')),
+ status text NOT NULL DEFAULT 'issued' CHECK (status IN ('issued','active','revoked')),
+ whop_membership_id text REFERENCES whop_memberships(membership_id),
+ sent_at timestamptz,
+ resend_count integer NOT NULL DEFAULT 0,
+ created_at timestamptz NOT NULL DEFAULT now(),
+ UNIQUE (whop_membership_id,plan)
+);
+-- statement-breakpoint
+CREATE INDEX IF NOT EXISTS license_keys_user ON license_keys(user_id) WHERE status='active';
+-- statement-breakpoint
+CREATE OR REPLACE FUNCTION activate_license_key(p_code text,p_session text,p_new_owner text) RETURNS text LANGUAGE plpgsql AS $$
+DECLARE license license_keys%ROWTYPE; membership whop_memberships%ROWTYPE;
+BEGIN
+ SELECT * INTO license FROM license_keys WHERE key_code=p_code AND status<>'revoked' FOR UPDATE;
+ IF NOT FOUND THEN RETURN NULL; END IF;
+ IF license.whop_membership_id IS NOT NULL THEN
+  SELECT * INTO membership FROM whop_memberships WHERE membership_id=license.whop_membership_id AND active FOR UPDATE;
+  IF NOT FOUND OR (license.user_id IS NOT NULL AND membership.owner_key IS DISTINCT FROM license.user_id) THEN RETURN NULL; END IF;
+  license.user_id:=coalesce(license.user_id,membership.owner_key);
+ END IF;
+ IF license.user_id IS NOT NULL AND p_session IS NOT NULL AND p_session<>license.user_id THEN RETURN NULL; END IF;
+ IF license.user_id IS NULL THEN
+  IF p_session IS NULL THEN
+   INSERT INTO subscriptions(owner_key,provider,email) VALUES(p_new_owner,'free',license.email) ON CONFLICT DO NOTHING;
+  END IF;
+  license.user_id:=coalesce(p_session,p_new_owner);
+ END IF;
+ IF NOT EXISTS(SELECT 1 FROM subscriptions WHERE owner_key=license.user_id AND status='active') THEN RETURN NULL; END IF;
+ IF license.whop_membership_id IS NOT NULL AND membership.owner_key IS NULL THEN
+  UPDATE whop_memberships SET owner_key=license.user_id WHERE membership_id=license.whop_membership_id;
+ END IF;
+ UPDATE license_keys SET user_id=license.user_id,status='active' WHERE id=license.id;
+ RETURN license.user_id;
+END
+$$;
+-- statement-breakpoint
 CREATE OR REPLACE FUNCTION seller_effective_plan(p_owner text) RETURNS text LANGUAGE sql STABLE AS $$
- SELECT coalesce((SELECT CASE WHEN a.status<>'active' THEN 'free' WHEN a.plan='pro' AND (a.plan_expires_at IS NULL OR a.plan_expires_at>now()) AND (a.plan_source IS NULL OR EXISTS(SELECT 1 FROM subscriptions source WHERE source.owner_key=a.plan_source AND source.status='active' AND (source.expires_at IS NULL OR source.expires_at>now() OR source.plan_override='pro'))) THEN 'pro' WHEN a.plan_override IS NOT NULL THEN a.plan_override WHEN EXISTS(SELECT 1 FROM whop_memberships w WHERE w.owner_key=a.owner_key AND w.active) THEN 'pro'
+ SELECT coalesce((SELECT CASE WHEN a.status<>'active' THEN 'free' WHEN a.plan='pro' AND (a.plan_expires_at IS NULL OR a.plan_expires_at>now()) AND (a.plan_source IS NULL OR EXISTS(SELECT 1 FROM subscriptions source WHERE source.owner_key=a.plan_source AND source.status='active' AND (source.expires_at IS NULL OR source.expires_at>now() OR source.plan_override='pro'))) THEN 'pro' WHEN a.plan_override IS NOT NULL THEN a.plan_override WHEN EXISTS(SELECT 1 FROM license_keys k WHERE k.user_id=a.owner_key AND k.status='active' AND k.whop_membership_id IS NULL) THEN 'pro' WHEN EXISTS(SELECT 1 FROM whop_memberships w WHERE w.owner_key=a.owner_key AND w.active) THEN 'pro'
 
  WHEN a.provider<>'free' AND (a.expires_at IS NULL OR a.expires_at>now()) THEN 'pro'
  WHEN EXISTS(SELECT 1 FROM shop_account_links l JOIN subscriptions p ON p.owner_key=l.pro_owner WHERE l.account_owner=a.owner_key AND p.status='active' AND p.plan_override IS DISTINCT FROM 'free' AND (p.expires_at IS NULL OR p.expires_at>now() OR p.plan_override='pro')) THEN 'pro' ELSE 'free' END

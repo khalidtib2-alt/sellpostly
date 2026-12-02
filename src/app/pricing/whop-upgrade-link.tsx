@@ -11,10 +11,10 @@ export default function WhopUpgradeLink({plan, className, children, id}: {
   children: ReactNode;
   id?: string;
 }) {
-  const {t} = useLanguage();
+  const {t,language} = useLanguage();
   const [pending, setPending] = useState(false);
   const [failed, setFailed] = useState(false);
-  const href = '/api/checkout?plan=' + plan;
+  const href = '/api/checkout?' + new URLSearchParams({plan,locale:language});
 
   async function openCheckout(event: MouseEvent<HTMLAnchorElement>) {
     if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;

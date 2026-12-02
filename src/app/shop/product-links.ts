@@ -1,9 +1,7 @@
 import type {Product, ShopMode} from './shop-data';
-import {appUrl} from '../../lib/public-url';
+export const canonicalOrigin='https://sellpostly.com';
 export function productShareUrl(path:string){
- let base='https://sellpostly.vercel.app';
- try{const url=new URL(appUrl);if(url.protocol==='https:'&&url.hostname!=='vercel.app'&&url.hostname!=='localhost'&&!/(^|\.)vercel\.com$/i.test(url.hostname))base=url.origin;}catch{}
- return new URL(path.startsWith('/')&&!path.startsWith('//')?path:'/',base).href;
+ return new URL(path.startsWith('/')&&!path.startsWith('//')?path:'/',canonicalOrigin).href;
 }
 export function productPath(id:string,slug?:string,snapshot?:string){
  const path=slug?'/s/'+encodeURIComponent(slug)+'/product/'+encodeURIComponent(id):'/shop/p/'+encodeURIComponent(id);

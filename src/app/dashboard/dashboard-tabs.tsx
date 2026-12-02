@@ -22,6 +22,7 @@ export default function DashboardTabs(){
    {(['customers','analytics'] as const).map(key=><button key={key} type="button" className={tab} aria-pressed={tabName===key} onClick={()=>setTab(key)}>{officeMessage(language,key)}</button>)}
   </nav>
   <div className="mx-auto flex max-w-7xl flex-wrap gap-2 px-5 pt-4">
+   <a className={tab} href={'/guides/sellpostly-guide-'+language+'.pdf'} download>{t('Download User Guide (PDF)')}</a>
    <WhopUpgradeLink plan="pro" className={tab}>
     {t('Upgrade to Creator Pro')} · <bdi>{price.format(19)}</bdi> {t('per month')}
    </WhopUpgradeLink>

@@ -1,4 +1,14 @@
 export const translations = {
+  "Download User Guide (PDF)": {fr:"Télécharger le guide utilisateur (PDF)",es:"Descargar la guía de usuario (PDF)",ar:"تنزيل دليل المستخدم (PDF)"},
+  "License Keys & Onboarding Emails": {fr:"Clés de licence et e-mails de bienvenue",es:"Claves de licencia y correos de bienvenida",ar:"مفاتيح الترخيص ورسائل الترحيب"},
+  "Generate & Send Key": {fr:"Générer et envoyer la clé",es:"Generar y enviar clave",ar:"إنشاء المفتاح وإرساله"},
+  "Onboarding email sent.": {fr:"E-mail de bienvenue envoyé.",es:"Correo de bienvenida enviado.",ar:"تم إرسال رسالة الترحيب."},
+  "Could not complete the license request. Check the key list and try again.": {fr:"La demande a échoué. Vérifiez la liste des clés et réessayez.",es:"No se pudo completar la solicitud. Revisa la lista de claves e inténtalo de nuevo.",ar:"تعذر إكمال الطلب. تحقق من قائمة المفاتيح وحاول مجددًا."},
+  "Secret Key": {fr:"Clé secrète",es:"Clave secreta",ar:"المفتاح السري"},
+  "Sent at": {fr:"Date d’envoi",es:"Fecha de envío",ar:"وقت الإرسال"},
+  "Pending delivery": {fr:"En attente d’envoi",es:"Pendiente de envío",ar:"بانتظار الإرسال"},
+  "Resend": {fr:"Renvoyer",es:"Reenviar",ar:"إعادة الإرسال"},
+
   "Enable Warm-Up Landing Page (/lp)": {"fr":"Activer la page de présentation (/lp)","es":"Activar la página de presentación (/lp)","ar":"تفعيل صفحة التمهيد للشراء (/lp)"},
   "Product Video URL (MP4, WebM, YouTube, or TikTok)": {"fr":"URL de la vidéo du produit (MP4, WebM, YouTube ou TikTok)","es":"URL del vídeo del producto (MP4, WebM, YouTube o TikTok)","ar":"رابط فيديو المنتج (MP4 أو WebM أو YouTube أو TikTok)"},
   "Save Video & Landing Page": {"fr":"Enregistrer la vidéo et la page de présentation","es":"Guardar el vídeo y la página de presentación","ar":"حفظ الفيديو وصفحة التمهيد للشراء"},
@@ -1187,25 +1197,25 @@ export const translations = {
     "ar": "طرق الدفع المباشر الثماني بين البائع والمشتري",
     "es": "Los 8 métodos de pago entre particulares"
   },
-  "Eight direct payment methods, on both plans": {
-    "fr": "Huit paiements directs, dans les deux offres",
-    "ar": "ثماني طرق دفع مباشر في كلتا الخطتين",
-    "es": "Ocho métodos de pago directo en ambos planes"
+  "Eight payment methods for Personal Stores": {
+    "fr": "Huit moyens de paiement pour les boutiques personnelles",
+    "ar": "ثماني طرق دفع للمتاجر الشخصية",
+    "es": "Ocho métodos de pago para tiendas personales"
   },
   "Pricing": {
     "fr": "Tarifs",
     "ar": "الأسعار",
     "es": "Precios"
   },
-  "Free & Pro Pricing | SellPostly": {
-    "fr": "Tarifs Gratuit et Pro | SellPostly",
-    "ar": "أسعار الخطة المجانية وPro | SellPostly",
-    "es": "Precios de Free y Pro | SellPostly"
+  "Free, Creator Pro & B2B Pricing | SellPostly": {
+    "fr": "Tarifs Gratuit, Créateur Pro et B2B | SellPostly",
+    "ar": "أسعار الخطط المجانية وPro وB2B | SellPostly",
+    "es": "Planes Gratis, Creador Pro y B2B | SellPostly"
   },
-  "Compare two free primary storefronts with Pro specialty niche stores, browser media tools and direct seller payment options.": {
-    "fr": "Comparez deux boutiques principales gratuites aux boutiques spécialisées Pro, avec outils média et paiements directs aux vendeurs.",
-    "ar": "قارن متجرين أساسيين مجانيين بمتاجر Pro المتخصصة، مع أدوات الوسائط وطرق الدفع المباشر للبائعين.",
-    "es": "Compara dos tiendas principales gratuitas con las tiendas de nicho Pro, las herramientas multimedia del navegador y las opciones de pago directo."
+  "Compare Free, Creator Pro and B2B. Start with two free stores and eight payment methods, then upgrade for niche shops and seller tools.": {
+    "fr": "Comparez Gratuit, Créateur Pro et B2B. Démarrez avec deux boutiques gratuites et huit paiements, puis ajoutez des boutiques spécialisées.",
+    "ar": "قارن الخطط المجانية وPro وB2B. ابدأ بمتجرين مجانيين وثماني طرق دفع، ثم توسّع بمتاجر متخصصة وأدوات للبائعين.",
+    "es": "Compara Gratis, Creador Pro y B2B. Empieza con dos tiendas gratis y ocho métodos de pago, y añade tiendas de nicho al mejorar tu plan."
   },
   "Start with two stores. Grow with Pro.": {
     "fr": "Deux boutiques pour commencer. Pro pour grandir.",
@@ -1272,12 +1282,7 @@ export const translations = {
     "ar": "ضوابط امتثال للتسويق بالعمولة عبر Amazon",
     "es": "Medidas de cumplimiento para afiliados de Amazon"
   },
-  "All 7 peer-to-peer payment methods": {
-    "fr": "Les 7 moyens de paiement direct entre particuliers",
-    "ar": "طرق الدفع المباشر السبع بين البائع والمشتري",
-    "es": "Los 7 métodos de pago entre particulares"
-  },
-  "Browser-based /tools Media Studio": {
+  "Browser-based Creator Studio": {
     "fr": "Studio média /tools dans le navigateur",
     "ar": "استوديو الوسائط /tools داخل المتصفح",
     "es": "Estudio multimedia /tools en el navegador"
@@ -1341,11 +1346,6 @@ export const translations = {
     "fr": "Le tarif Pro affiché correspond à l’accès mensuel payé en crypto : 30 jours à compter de l’approbation du paiement. Les offres et instructions figurent dans la fenêtre de mise à niveau.",
     "ar": "سعر Pro المعروض للاشتراك الشهري بالعملات الرقمية: 30 يومًا من الموافقة على الدفع. تظهر الخطط المتاحة وتعليمات الدفع في نافذة الترقية.",
     "es": "El precio Pro mostrado corresponde a 30 días de acceso con pago en criptomonedas desde la aprobación. Los planes y las instrucciones de pago aparecen en la ventana de mejora."
-  },
-  "Seven direct payment methods, on both plans": {
-    "fr": "Sept paiements directs, dans les deux offres",
-    "ar": "سبع طرق دفع مباشر في كلتا الخطتين",
-    "es": "Siete métodos de pago directo en ambos planes"
   },
   "Personal sellers choose which payment methods to enable. Affiliate purchases take place on the partner merchant website.": {
     "fr": "Chaque vendeur personnel choisit les paiements à activer. Les achats affiliés ont lieu sur le site du marchand partenaire.",
@@ -1417,10 +1417,10 @@ export const translations = {
     "ar": "تعذر حفظ إعدادات المتجر. حاول مجددًا.",
     "es": "No se ha podido guardar la configuración de tienda. Inténtalo de nuevo."
   },
-  "Choose Personal Store for your own catalog, product pages, cart and seven configurable payment methods. Choose Affiliate Deals Shop for partner deals and external checkout. Free includes both primary multi-category stores; Pro adds up to 10 independent niche shops across both types. Inventories and settings stay separate.": {
-    "fr": "Choisissez une boutique personnelle pour vos produits, panier et sept paiements, ou une boutique affiliée pour les offres partenaires. L’offre gratuite inclut les deux boutiques principales multirubriques ; Pro ajoute jusqu’à 10 boutiques spécialisées indépendantes, tous types confondus. Catalogues et réglages restent séparés.",
-    "ar": "اختر متجرًا شخصيًا لمنتجاتك وسلة التسوق وسبع طرق دفع، أو متجر عروض بالعمولة لروابط الشركاء. تشمل الخطة المجانية المتجرين الأساسيين متعددي الفئات، وتضيف Pro حتى 10 متاجر متخصصة مستقلة عبر كلا النوعين. تبقى الكتالوجات والإعدادات منفصلة.",
-    "es": "Elige Tienda personal para tu catálogo propio, páginas de producto, carrito y siete métodos de pago configurables. Elige Tienda de ofertas de afiliados para recomendaciones con pago externo. Free incluye las dos tiendas principales con múltiples categorías; Pro añade hasta 10 tiendas de nicho independientes entre ambos tipos. Los inventarios y la configuración se mantienen separados."
+  "Choose Personal Store for your own catalog, product pages, cart and eight configurable payment methods. Choose Affiliate Deals Shop for partner deals and external checkout. Free includes both primary multi-category stores; Pro adds up to 10 independent niche shops across both types. Inventories and settings stay separate.": {
+    "fr": "Choisissez une boutique personnelle pour vos produits, panier et huit paiements, ou une boutique affiliée pour les offres partenaires. L’offre gratuite inclut les deux boutiques principales multirubriques ; Pro ajoute jusqu’à 10 boutiques spécialisées indépendantes, tous types confondus. Catalogues et réglages restent séparés.",
+    "ar": "اختر متجرًا شخصيًا لمنتجاتك وسلة التسوق وثماني طرق دفع، أو متجر عروض بالعمولة لروابط الشركاء. تشمل الخطة المجانية المتجرين الأساسيين متعددي الفئات، وتضيف Pro حتى 10 متاجر متخصصة مستقلة عبر كلا النوعين. تبقى الكتالوجات والإعدادات منفصلة.",
+    "es": "Elige Tienda personal para tu catálogo propio, páginas de producto, carrito y ocho métodos de pago configurables. Elige Tienda de ofertas de afiliados para recomendaciones con pago externo. Free incluye las dos tiendas principales con múltiples categorías; Pro añade hasta 10 tiendas de nicho independientes entre ambos tipos. Los inventarios y la configuración se mantienen separados."
   },
   "The post formatter, browser media tools and two primary stores are free. An active Pro license adds up to 10 specialty niche shops and the seller dashboard. External payment providers or networks may charge their own fees. Share each store anywhere: TikTok and Instagram bios, Pinterest, Facebook, YouTube, WhatsApp, blogs or search listings.": {
     "fr": "L’outil de publications, le studio média et les deux boutiques principales sont gratuits. Pro ajoute jusqu’à 10 boutiques spécialisées et le tableau vendeur. Les prestataires de paiement et réseaux peuvent facturer leurs frais. Partagez chaque boutique sur TikTok, Instagram, Pinterest, Facebook, YouTube, WhatsApp, blogs ou moteurs de recherche.",
@@ -6427,15 +6427,15 @@ export const translations = {
     "ar": "يجمع المتجر الشخصي منتجاتك وصفحاتها والسلة والطلبات المباشرة. وينسّق متجر العروض التابعة روابط Amazon وAliExpress وEtsy وشركاء العلامات التجارية. تتوفر للمنتجات التابعة المرتبطة بأمازون ضوابط للإفصاح والصور والأسعار، مع مطابقة صور عامة عند الحاجة؛ وتبقى صور التجار الآخرين والمتجر الشخصي كما هي.",
     "es": "La tienda personal ofrece catálogo, páginas de producto, carrito y pedidos directos para tus productos. La tienda de afiliados reúne enlaces de Amazon, AliExpress, Etsy y marcas asociadas. Los productos de afiliados relacionados con Amazon tienen medidas de aviso, imagen y precio estático, con fotos genéricas cuando corresponde; las imágenes de otros comercios y de tiendas personales se mantienen."
   },
-  "Seven peer-to-peer payment choices": {
-    "fr": "Sept moyens de paiement entre acheteur et vendeur",
-    "ar": "سبع طرق دفع مباشرة بين المشتري والبائع",
-    "es": "Siete opciones de pago entre particulares"
+  "Eight peer-to-peer payment choices": {
+    "fr": "Huit moyens de paiement entre acheteur et vendeur",
+    "ar": "ثماني طرق دفع مباشرة بين المشتري والبائع",
+    "es": "Ocho opciones de pago entre particulares"
   },
-  "Personal sellers can enable Bank Transfer (RIB / IBAN / SWIFT), a hosted Card Checkout Link (CMI, Payzone, YouCan Pay, Stripe, Gumroad or Creem), PayPal, Payoneer, Wise, USDC and Cash on Delivery. Availability depends on the seller’s setup. Card details are entered only on the external provider’s website; SellPostly never asks for a card number, CVV or expiry date.": {
-    "fr": "Les vendeurs peuvent activer le virement bancaire (RIB / IBAN / SWIFT), un lien de paiement par carte hébergé (CMI, Payzone, YouCan Pay, Stripe, Gumroad ou Creem), PayPal, Payoneer, Wise, USDC et le paiement à la livraison. Les options dépendent du vendeur. Les données de carte se saisissent uniquement chez le prestataire externe ; SellPostly ne demande ni numéro de carte, ni CVV, ni expiration.",
-    "ar": "يمكن للبائع تفعيل التحويل البنكي (RIB / IBAN / SWIFT)، ورابط دفع بالبطاقة مستضاف (CMI أو Payzone أو YouCan Pay أو Stripe أو Gumroad أو Creem)، وPayPal وPayoneer وWise وUSDC والدفع عند الاستلام. يعتمد التوفر على إعدادات البائع. تُدخل بيانات البطاقة لدى المزوّد الخارجي فقط؛ ولا يطلب SellPostly رقم البطاقة أو CVV أو تاريخ الانتهاء.",
-    "es": "Los vendedores personales pueden habilitar transferencia (RIB / IBAN / SWIFT), un enlace de pago con tarjeta (CMI, Payzone, YouCan Pay, Stripe, Gumroad o Creem), PayPal, Payoneer, Wise, USDC y contra reembolso. La disponibilidad depende del vendedor. Los datos de tarjeta solo se introducen en el proveedor externo; SellPostly nunca pide número, CVV ni caducidad."
+  "Personal sellers can enable Bank Transfer (RIB / IBAN / SWIFT), a hosted Card Checkout Link (CMI, Payzone, YouCan Pay, Stripe, Gumroad or Creem), PayPal, Payoneer, Wise, USDC, TRON (USDT-TRC20), and Cash on Delivery. Availability depends on the seller’s setup. Card details are entered only on the external provider’s website; SellPostly never asks for a card number, CVV or expiry date.": {
+    "fr": "Les vendeurs peuvent activer le virement bancaire (RIB / IBAN / SWIFT), un lien de paiement par carte hébergé (CMI, Payzone, YouCan Pay, Stripe, Gumroad ou Creem), PayPal, Payoneer, Wise, USDC, TRON (USDT-TRC20) et le paiement à la livraison. Les options dépendent du vendeur. Les données de carte se saisissent uniquement chez le prestataire externe ; SellPostly ne demande ni numéro de carte, ni CVV, ni expiration.",
+    "ar": "يمكن للبائع تفعيل التحويل البنكي (RIB / IBAN / SWIFT)، ورابط دفع بالبطاقة مستضاف (CMI أو Payzone أو YouCan Pay أو Stripe أو Gumroad أو Creem)، وPayPal وPayoneer وWise وUSDC وTRON (USDT-TRC20) والدفع عند الاستلام. يعتمد التوفر على إعدادات البائع. تُدخل بيانات البطاقة لدى المزوّد الخارجي فقط؛ ولا يطلب SellPostly رقم البطاقة أو CVV أو تاريخ الانتهاء.",
+    "es": "Los vendedores personales pueden habilitar transferencia (RIB / IBAN / SWIFT), un enlace de pago con tarjeta (CMI, Payzone, YouCan Pay, Stripe, Gumroad o Creem), PayPal, Payoneer, Wise, USDC, TRON (USDT-TRC20) y contra reembolso. La disponibilidad depende del vendedor. Los datos de tarjeta solo se introducen en el proveedor externo; SellPostly nunca pide número, CVV ni caducidad."
   },
   "USDC-only escrow, chosen at checkout": {
     "fr": "Séquestre USDC choisi au paiement",
@@ -6452,7 +6452,7 @@ export const translations = {
     "ar": "استوديو وسائط للمبدعين داخل المتصفح",
     "es": "Un estudio multimedia en tu navegador"
   },
-  "Open /tools to crop and resize product photos, convert WebP, PNG or JPG, adjust photo polish and add badge or watermark text. Capture a cover frame from a local MP4/WebM and download a storefront QR code. Processing stays on your device. Send a finished image to My Shop through local storage without a huge image URL.": {
+  "Open /studio to crop and resize product photos, convert WebP, PNG or JPG, adjust photo polish and add badge or watermark text. Capture a cover frame from a local MP4/WebM and download a storefront QR code. Processing stays on your device. Send a finished image to My Shop through local storage without a huge image URL.": {
     "fr": "Ouvrez /tools pour recadrer, redimensionner, convertir WebP, PNG ou JPG, améliorer les photos et ajouter badge ou filigrane. Capturez une couverture depuis un MP4/WebM local et téléchargez un QR de boutique. Le traitement reste sur votre appareil. Envoyez l’image à Ma boutique via le stockage local, sans URL géante.",
     "ar": "افتح /tools لاقتصاص الصور وتغيير حجمها وتحويل WebP أو PNG أو JPG وتحسينها وإضافة شارة أو علامة مائية. التقط غلافًا من MP4/WebM محلي ونزّل رمز QR للمتجر. تبقى المعالجة على جهازك. أرسل الصورة إلى متجري عبر التخزين المحلي دون رابط صورة ضخم.",
     "es": "Abre /tools para recortar y redimensionar fotos, convertir WebP, PNG o JPG, ajustar la imagen y añadir etiquetas o marcas de agua. Captura una portada de un MP4/WebM local y descarga un QR de tienda. El procesamiento se realiza en tu dispositivo. Envía la imagen a Mi tienda mediante almacenamiento local sin generar una URL enorme."
@@ -6477,17 +6477,17 @@ export const translations = {
     "ar": "أضف رابط عرض اختياريًا من YouTube أو Shorts أو TikTok أو Instagram Reels أو Vimeo أو MP4. يفتح زر مشاهدة العرض مشغّلًا متجاوبًا مع رابط للصفحة الأصلية. تُحمَّل الوسائط الخارجية بعد اختيار التشغيل. لا تُستخرج فيديوهات صفحات أمازون ولا تُستورد.",
     "es": "Añade un enlace opcional de YouTube, Shorts, TikTok, Reels, Vimeo o MP4 a cada producto. Ver demostración abre un reproductor adaptable con acceso a la página original si hace falta. Los medios externos se cargan después de pulsar Reproducir. Nunca se extraen ni importan vídeos de anuncios de Amazon."
   },
-  "Choose Personal Store for your own catalog, product pages, cart and seven configurable payment methods. Choose Affiliate Deals Shop for curated partner deals and external checkout. Inventories stay separate, and publishing a storefront requires an active SellPostly Pro license.": {
-    "fr": "Choisissez la boutique personnelle pour votre catalogue, vos fiches, panier et sept paiements configurables, ou la boutique affiliée pour les offres partenaires et paiements externes. Les inventaires restent séparés. La publication requiert une licence SellPostly Pro active.",
-    "ar": "اختر المتجر الشخصي لكتالوجك وصفحات المنتجات والسلة وسبع طرق دفع قابلة للإعداد، أو متجر العروض التابعة للعروض الشريكة والدفع الخارجي. تبقى المخزونات منفصلة، ويتطلب نشر المتجر ترخيص SellPostly Pro فعالًا.",
-    "es": "Elige Tienda personal para tu catálogo, páginas de producto, carrito y siete métodos de pago configurables. Elige Tienda de afiliados para ofertas de comercios asociados y pago externo. Los inventarios permanecen separados y publicar una tienda requiere una licencia SellPostly Pro activa."
+  "Choose Personal Store for your own catalog, product pages, cart and eight configurable payment methods. Choose Affiliate Deals Shop for curated partner deals and external checkout. Inventories stay separate, and publishing specialty niche shops requires an active SellPostly Pro license.": {
+    "fr": "Choisissez la boutique personnelle pour votre catalogue, vos fiches, panier et huit paiements configurables, ou la boutique affiliée pour les offres partenaires et paiements externes. Les inventaires restent séparés. La publication de boutiques spécialisées requiert une licence SellPostly Pro active.",
+    "ar": "اختر المتجر الشخصي لكتالوجك وصفحات المنتجات والسلة وثماني طرق دفع قابلة للإعداد، أو متجر العروض التابعة للعروض الشريكة والدفع الخارجي. تبقى المخزونات منفصلة، ويتطلب نشر المتاجر المتخصصة ترخيص SellPostly Pro فعالًا.",
+    "es": "Elige Tienda personal para tu catálogo, páginas de producto, carrito y ocho métodos de pago configurables. Elige Tienda de afiliados para ofertas de comercios asociados y pago externo. Los inventarios permanecen separados y publicar tiendas de nicho requiere una licencia SellPostly Pro activa."
   },
   "Import a product in one click with the Chrome Extension, or paste a supported product URL into the formatter. Check the title, price, description and image, choose the destination catalog, and use the extension on the page if the merchant blocks cloud importing.": {
     "fr": "Importez en un clic via Chrome ou collez une URL prise en charge. Vérifiez le titre, prix, descriptif et image, choisissez le catalogue et utilisez l’extension sur la page si le marchand bloque l’import distant.",
     "ar": "استورد المنتج بنقرة عبر إضافة Chrome أو ألصق رابطًا مدعومًا في أداة التنسيق. راجع العنوان والسعر والوصف والصورة واختر الكتالوج، واستخدم الإضافة على الصفحة إذا منع التاجر الاستيراد السحابي.",
     "es": "Importa con un clic mediante la extensión de Chrome o pega una URL compatible en el formateador. Revisa título, precio, descripción e imagen, elige el catálogo y utiliza la extensión en la página si el comercio bloquea el acceso del servidor."
   },
-  "Set your branding, disclosures, payment methods and USDC escrow policy. Use /tools for photo crops, resizing, WebP/PNG/JPG conversion, video cover capture and QR downloads. Add an optional product demo. Amazon Affiliate safeguards apply only to Amazon-related Affiliate items; review all image rights and details before publishing.": {
+  "Set your branding, disclosures, payment methods and USDC escrow policy. Use /studio for photo crops, resizing, WebP/PNG/JPG conversion, video cover capture and QR downloads. Add an optional product demo. Amazon Affiliate safeguards apply only to Amazon-related Affiliate items; review all image rights and details before publishing.": {
     "fr": "Réglez identité, divulgations, paiements et politique de séquestre USDC. Utilisez /tools pour le recadrage, redimensionnement, conversion WebP/PNG/JPG, couvertures vidéo et QR. Ajoutez une démo facultative. Les protections Amazon concernent uniquement les articles affiliés liés à Amazon ; vérifiez droits et détails.",
     "ar": "اضبط الهوية والإفصاحات وطرق الدفع وسياسة ضمان USDC. استخدم /tools لاقتصاص الصور وتغيير حجمها وتحويل WebP/PNG/JPG والتقاط أغلفة الفيديو وتنزيل QR. أضف عرضًا اختياريًا. تخص ضوابط أمازون المنتجات التابعة المرتبطة بأمازون فقط؛ وراجع الحقوق والتفاصيل قبل النشر.",
     "es": "Configura marca, avisos de afiliación, métodos de pago y política de garantía USDC. Utiliza /tools para recortar, redimensionar, convertir imágenes, capturar portadas y descargar QR. Añade una demostración opcional. Las medidas de Amazon se aplican solo a artículos de afiliados relacionados con Amazon; revisa los derechos de imagen y los datos antes de publicar."
@@ -6497,10 +6497,10 @@ export const translations = {
     "ar": "تصفّح الكتالوج الملائم للهاتف وصفِّ المنتجات وافتح صفحة منتج شخصي أو رابط شريك تابع. شاهد العرض عند توفره. الصور التوضيحية تمثّل أسلوبًا وليس بالضرورة الموديل نفسه.",
     "es": "Explora un catálogo adaptado al móvil, filtra y abre una página personal de producto o un enlace de afiliado. Utiliza Ver demostración cuando exista. Las fotos representativas ilustran un estilo, no necesariamente el modelo de marca exacto."
   },
-  "Affiliate purchases use the partner merchant’s checkout and terms. Personal Store buyers select an enabled bank, card link, PayPal, Payoneer, Wise, USDC or COD option. USDC alone can use the seller’s off/optional/required escrow policy. References do not prove payment; direct payments must be confirmed by the independent seller.": {
-    "fr": "Les achats affiliés suivent le paiement et les conditions du partenaire. Dans une boutique personnelle, choisissez virement, lien carte, PayPal, Payoneer, Wise, USDC ou livraison selon disponibilité. Seul l’USDC suit la politique de séquestre. Une référence n’est pas une preuve ; le vendeur vérifie les paiements directs.",
-    "ar": "تخضع المشتريات التابعة لدفع الشريك وشروطه. يختار مشتري المتجر الشخصي التحويل أو رابط البطاقة أو PayPal أو Payoneer أو Wise أو USDC أو الدفع عند الاستلام حسب المتاح. تنطبق سياسة الضمان على USDC وحده. المراجع لا تثبت الدفع، وعلى البائع التحقق من الدفعات المباشرة.",
-    "es": "Las compras de afiliados utilizan el pago y las condiciones del comercio asociado. En tiendas personales se elige un método habilitado: banco, enlace de tarjeta, PayPal, Payoneer, Wise, USDC o contra reembolso. Solo USDC admite garantía desactivada, opcional u obligatoria. Las referencias no prueban el pago; el vendedor debe confirmar los pagos directos."
+  "Affiliate purchases use the partner merchant’s checkout and terms. Personal Store buyers select an enabled bank, card link, PayPal, Payoneer, Wise, USDC, TRON (USDT-TRC20) or COD option. USDC alone can use the seller’s off/optional/required escrow policy. References do not prove payment; direct payments must be confirmed by the independent seller.": {
+    "fr": "Les achats affiliés suivent le paiement et les conditions du partenaire. Dans une boutique personnelle, choisissez virement, lien carte, PayPal, Payoneer, Wise, USDC, TRON (USDT-TRC20) ou paiement à la livraison selon disponibilité. Seul l’USDC suit la politique de séquestre. Une référence n’est pas une preuve ; le vendeur vérifie les paiements directs.",
+    "ar": "تخضع المشتريات التابعة لدفع الشريك وشروطه. يختار مشتري المتجر الشخصي التحويل أو رابط البطاقة أو PayPal أو Payoneer أو Wise أو USDC أو TRON (USDT-TRC20) أو الدفع عند الاستلام حسب المتاح. تنطبق سياسة الضمان على USDC وحده. المراجع لا تثبت الدفع، وعلى البائع التحقق من الدفعات المباشرة.",
+    "es": "Las compras de afiliados utilizan el pago y las condiciones del comercio asociado. En tiendas personales se elige un método habilitado: banco, enlace de tarjeta, PayPal, Payoneer, Wise, USDC, TRON (USDT-TRC20) o contra reembolso. Solo USDC admite garantía desactivada, opcional u obligatoria. Las referencias no prueban el pago; el vendedor debe confirmar los pagos directos."
   },
   "Which storefront should I choose?": {
     "fr": "Quelle boutique choisir ?",
@@ -6517,22 +6517,22 @@ export const translations = {
     "ar": "هل يمكنني استيراد المنتجات وإنشاء الوسائط دون واجهات مدفوعة؟",
     "es": "¿Puedo importar productos y crear imágenes sin API de pago?"
   },
-  "Yes. Use the Chrome Extension or supported URL importer, then edit images locally in /tools: crop, resize, convert WebP/PNG/JPG, polish and add text. Capture local video covers and download storefront QR codes. The core tools use no paid media API. Optional configured stock-photo providers and embedded demos have their own access and privacy rules.": {
+  "Yes. Use the Chrome Extension or supported URL importer, then edit images locally in /studio: crop, resize, convert WebP/PNG/JPG, polish and add text. Capture local video covers and download storefront QR codes. The core tools use no paid media API. Optional configured stock-photo providers and embedded demos have their own access and privacy rules.": {
     "fr": "Oui. Utilisez Chrome ou l’import par URL, puis /tools pour recadrer, redimensionner, convertir et améliorer les images. Capturez les couvertures locales et téléchargez les QR. Les outils principaux n’utilisent pas d’API média payante. Les fournisseurs de photos facultatifs et lecteurs externes ont leurs propres règles.",
     "ar": "نعم. استخدم إضافة Chrome أو مستورد الروابط ثم عدّل الصور محليًا في /tools بالاقتصاص وتغيير الحجم والتحويل والتحسين والنصوص. التقط أغلفة محلية ونزّل QR. لا تستخدم الأدوات الأساسية واجهة وسائط مدفوعة. لمزوّدي الصور الاختياريين والمشغّلات الخارجية قواعدهم الخاصة.",
-    "es": "Sí. Utiliza la extensión o el importador compatible y edita imágenes localmente en /tools: recorta, redimensiona, convierte WebP/PNG/JPG, mejora y añade texto. Captura portadas de vídeo y descarga QR. Las herramientas principales no utilizan una API multimedia de pago. Los proveedores opcionales de fotos y las demostraciones integradas tienen sus propias normas de acceso y privacidad."
+    "es": "Sí. Utiliza la extensión o el importador compatible y edita imágenes localmente en /studio: recorta, redimensiona, convierte WebP/PNG/JPG, mejora y añade texto. Captura portadas de vídeo y descarga QR. Las herramientas principales no utilizan una API multimedia de pago. Los proveedores opcionales de fotos y las demostraciones integradas tienen sus propias normas de acceso y privacidad."
   },
-  "How do the seven payment methods work?": {
-    "fr": "Comment fonctionnent les sept paiements ?",
-    "ar": "كيف تعمل طرق الدفع السبع؟",
-    "es": "¿Cómo funcionan los siete métodos de pago?"
+  "How do the eight payment methods work?": {
+    "fr": "Comment fonctionnent les huit paiements ?",
+    "ar": "كيف تعمل طرق الدفع الثماني؟",
+    "es": "¿Cómo funcionan los ocho métodos de pago?"
   },
   "When does USDC escrow protection apply?": {
     "fr": "Quand la protection par séquestre USDC s’applique-t-elle ?",
     "ar": "متى تنطبق حماية ضمان USDC؟",
     "es": "¿Cuándo se aplica la protección de garantía USDC?"
   },
-  "Only USDC payments can enter escrow. If the seller makes it optional, the buyer activates the checkout toggle; otherwise the USDC payment is direct. Required governance applies only to USDC. Bank, card links, PayPal, Payoneer, Wise and COD always remain direct. Funding must be verified before held status and release follows the applicable hold rules. SellPostly is SaaS software; independent sellers do not represent its brand.": {
+  "Only USDC payments can enter escrow. If the seller makes it optional, the buyer activates the checkout toggle; otherwise the USDC payment is direct. Required governance applies only to USDC. Bank, card links, PayPal, Payoneer, Wise, TRON (USDT-TRC20), and COD always remain direct. Funding must be verified before held status and release follows the applicable hold rules. SellPostly is SaaS software; independent sellers do not represent its brand.": {
     "fr": "Seuls les paiements USDC peuvent entrer en séquestre. S’il est facultatif, l’acheteur active le choix au paiement ; sinon l’USDC est direct. L’obligation ne concerne que l’USDC. Virement, carte, PayPal, Payoneer, Wise et livraison restent directs. Les fonds sont vérifiés avant retenue puis libérés selon les règles. SellPostly est un logiciel SaaS ; les vendeurs ne représentent pas sa marque.",
     "ar": "لا تدخل في الضمان إلا دفعات USDC. إذا كان اختياريًا يفعّل المشتري الخيار عند الدفع، وإلا كانت USDC مباشرة. يخص الإلزام USDC وحده، وتبقى التحويلات وروابط البطاقة وPayPal وPayoneer وWise والدفع عند الاستلام مباشرة. يُتحقق من التمويل قبل الاحتجاز ويُحرَّر وفق القواعد. SellPostly برنامج SaaS ولا يمثّل البائعون علامته.",
     "es": "Solo USDC puede utilizar depósito en garantía. Si es opcional, el comprador activa el interruptor; de lo contrario, el pago es directo. La garantía obligatoria solo afecta a USDC. Banco, enlaces de tarjeta, PayPal, Payoneer, Wise y contra reembolso siguen siendo directos. Los fondos deben verificarse antes de retenerse y se liberan según el plazo aplicable. SellPostly es software SaaS; los vendedores independientes no representan su marca."

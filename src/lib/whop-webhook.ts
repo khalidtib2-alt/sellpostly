@@ -93,7 +93,9 @@ function identifyPlan(data: Record<string, unknown>, membership: Record<string, 
   return null;
 }
 
-export async function processWhopEvent(payload: unknown, timestamp: string, query: Query, key = process.env.WHOP_API_KEY, deliveryId?: string) {
+type OnActivation = (membershipId:string, email:string, query:Query) => Promise<unknown>;
+
+export async function processWhopEvent(payload: unknown, timestamp: string, query: Query, key = process.env.WHOP_API_KEY, deliveryId?: string, onActivation?:OnActivation) {
   const event = object(payload);
   const type = string(event.type, event.action);
   if (event.test === true || event.is_test === true || type === 'test' || type === 'webhook.test') return 'unmatched';
@@ -101,9 +103,6 @@ export async function processWhopEvent(payload: unknown, timestamp: string, quer
   if (!active && !deactivations.has(type)) return 'ignored';
 
   const delivery = deliveryId || string(event.id);
-  if (delivery && (await query('SELECT 1 FROM whop_webhook_receipts WHERE webhook_id=$1', [delivery])).length) {
-    return 'ignored';
-  }
   let data = object(event.data);
   const payment = type === 'payment.succeeded';
   let membership = payment ? object(data.membership) : data;
@@ -118,6 +117,10 @@ export async function processWhopEvent(payload: unknown, timestamp: string, quer
     id = string(membership.id, data.membership_id, data.membership);
   }
   if (!id) return 'unmatched';
+  if (delivery && (await query('SELECT 1 FROM whop_webhook_receipts WHERE webhook_id=$1', [delivery])).length) {
+    if (active && onActivation) await onActivation(id,buyerIdentity(data,membership).email,query);
+    return 'ignored';
+  }
 
   const createdAt = event.created_at ?? event.timestamp;
   const eventTime = typeof createdAt === 'number'
@@ -134,23 +137,41 @@ export async function processWhopEvent(payload: unknown, timestamp: string, quer
 
   let identity = buyerIdentity(data, membership);
   let owner = prior?.owner_key || await findOwner(identity, query);
-  if (active && !owner && (identity.owner || identity.email)) return 'unmatched';
   let plan = active ? identifyPlan(data, membership) : null;
+  let verifiedMembership: Record<string,unknown>|null|undefined;
+  const verifyUnclaimed = async () => {
+    if (!onActivation || !key || !identity.email || !plan) return false;
+    verifiedMembership ??= await retrieve('memberships',id,key);
+    if (!verifiedMembership || verifiedMembership.id!==id ||
+        !['active','trialing'].includes(string(verifiedMembership.status))) return false;
+    plan = identifyPlan(data,{...membership,...verifiedMembership});
+    return Boolean(plan);
+  };
+  let unclaimed = false;
+  if (active && !owner && (identity.owner || identity.email)) {
+    // A signed sample can contain convincing buyer details. Only a real, active
+    // Whop membership may issue a key before the seller has an account.
+    unclaimed = await verifyUnclaimed();
+    if (!unclaimed) return 'unmatched';
+  }
   let memberId = string(membership.member_id, object(membership.member).id, data.member_id);
-  if (active && key && ((!owner && !memberId) || (!plan && !prior?.plan))) {
-    const details = await retrieve('memberships', id, key);
+  if (active && !unclaimed && key && ((!owner && !memberId) || (!plan && !prior?.plan))) {
+    const details = verifiedMembership = await retrieve('memberships', id, key);
     if (!details && !owner) return 'unmatched';
     membership = {...membership, ...details};
     identity = buyerIdentity(data, membership);
     plan = identifyPlan(data, membership);
     memberId = string(membership.member_id, object(membership.member).id, data.member_id);
   }
-  if (active && !owner) {
+  if (active && !owner && !unclaimed) {
     if (!identity.owner && !identity.email && key && memberId) {
       identity.email = string((await retrieve('members', memberId, key))?.email).toLowerCase();
     }
     owner = await findOwner(identity, query);
-    if (!owner) return 'unmatched';
+    if (!owner) {
+      unclaimed = await verifyUnclaimed();
+      if (!unclaimed) return 'unmatched';
+    }
   }
   if (active && !plan && !prior?.plan) return 'ignored';
 
@@ -169,10 +190,11 @@ export async function processWhopEvent(payload: unknown, timestamp: string, quer
   RETURNING membership_id, owner_key`, [id, plan, active, eventTime.toISOString(), owner ?? null,
     prior?.plan ?? null, delivery]);
   if (!result) return 'ignored';
-  return result.owner_key ? 'accepted' : 'unmatched';
+  if (active && onActivation) await onActivation(id,identity.email,query);
+  return result.owner_key || unclaimed ? 'accepted' : 'unmatched';
 }
 
-export async function handleWhopWebhook(request: Request, query: Query) {
+export async function handleWhopWebhook(request: Request, query: Query, onActivation?:OnActivation) {
   const secret = process.env.WHOP_WEBHOOK_SECRET?.trim();
   if (!secret) return Response.json({error:'WEBHOOK_UNAVAILABLE'}, {status:503});
   try {
@@ -185,7 +207,7 @@ export async function handleWhopWebhook(request: Request, query: Query) {
     catch { return Response.json({error:'INVALID_PAYLOAD'}, {status:400}); }
 
     const status = await processWhopEvent(event, request.headers.get('webhook-timestamp')!,
-      query, undefined, request.headers.get('webhook-id')!);
+      query, undefined, request.headers.get('webhook-id')!, onActivation);
     if (status === 'unmatched') return Response.json({received:true, ignored:'user_not_found'});
     return Response.json({status});
   } catch (error) {

@@ -2,7 +2,7 @@
   "seller": [
     [
       "Choose your shop type",
-      "Choose Personal Store for your own catalog, product pages, cart and seven configurable payment methods. Choose Affiliate Deals Shop for partner deals and external checkout. Free includes both primary multi-category stores; Pro adds up to 10 independent niche shops across both types. Inventories and settings stay separate."
+      "Choose Personal Store for your own catalog, product pages, cart and eight configurable payment methods. Choose Affiliate Deals Shop for partner deals and external checkout. Free includes both primary multi-category stores; Pro adds up to 10 independent niche shops across both types. Inventories and settings stay separate."
     ],
     [
       "Import in one click",
@@ -10,7 +10,7 @@
     ],
     [
       "Customize and disclose",
-      "Set your branding, disclosures, payment methods and USDC escrow policy. Use /tools for photo crops, resizing, WebP/PNG/JPG conversion, video cover capture and QR downloads. Add an optional product demo. Amazon Affiliate safeguards apply only to Amazon-related Affiliate items; review all image rights and details before publishing."
+      "Set your branding, disclosures, payment methods and USDC escrow policy. Use /studio for photo crops, resizing, WebP/PNG/JPG conversion, video cover capture and QR downloads. Add an optional product demo. Amazon Affiliate safeguards apply only to Amazon-related Affiliate items; review all image rights and details before publishing."
     ],
     [
       "Share anywhere your audience finds you",
@@ -28,7 +28,7 @@
     ],
     [
       "Choose the right checkout path",
-      "Affiliate purchases use the partner merchant’s checkout and terms. Personal Store buyers select an enabled bank, card link, PayPal, Payoneer, Wise, USDC or COD option. USDC alone can use the seller’s off/optional/required escrow policy. References do not prove payment; direct payments must be confirmed by the independent seller."
+      "Affiliate purchases use the partner merchant’s checkout and terms. Personal Store buyers select an enabled bank, card link, PayPal, Payoneer, Wise, USDC, TRON (USDT-TRC20) or COD option. USDC alone can use the seller’s off/optional/required escrow policy. References do not prove payment; direct payments must be confirmed by the independent seller."
     ]
   ],
   "audiences": [
@@ -56,15 +56,15 @@
     ],
     [
       "Can I import products and create media without paid APIs?",
-      "Yes. Use the Chrome Extension or supported URL importer, then edit images locally in /tools: crop, resize, convert WebP/PNG/JPG, polish and add text. Capture local video covers and download storefront QR codes. The core tools use no paid media API. Optional configured stock-photo providers and embedded demos have their own access and privacy rules."
+      "Yes. Use the Chrome Extension or supported URL importer, then edit images locally in /studio: crop, resize, convert WebP/PNG/JPG, polish and add text. Capture local video covers and download storefront QR codes. The core tools use no paid media API. Optional configured stock-photo providers and embedded demos have their own access and privacy rules."
     ],
     [
-      "How do the seven payment methods work?",
-      "Personal sellers can enable Bank Transfer (RIB / IBAN / SWIFT), a hosted Card Checkout Link (CMI, Payzone, YouCan Pay, Stripe, Gumroad or Creem), PayPal, Payoneer, Wise, USDC and Cash on Delivery. Availability depends on the seller’s setup. Card details are entered only on the external provider’s website; SellPostly never asks for a card number, CVV or expiry date."
+      "How do the eight payment methods work?",
+      "Personal sellers can enable Bank Transfer (RIB / IBAN / SWIFT), a hosted Card Checkout Link (CMI, Payzone, YouCan Pay, Stripe, Gumroad or Creem), PayPal, Payoneer, Wise, USDC, TRON (USDT-TRC20), and Cash on Delivery. Availability depends on the seller’s setup. Card details are entered only on the external provider’s website; SellPostly never asks for a card number, CVV or expiry date."
     ],
     [
       "When does USDC escrow protection apply?",
-      "Only USDC payments can enter escrow. If the seller makes it optional, the buyer activates the checkout toggle; otherwise the USDC payment is direct. Required governance applies only to USDC. Bank, card links, PayPal, Payoneer, Wise and COD always remain direct. Funding must be verified before held status and release follows the applicable hold rules. SellPostly is SaaS software; independent sellers do not represent its brand."
+      "Only USDC payments can enter escrow. If the seller makes it optional, the buyer activates the checkout toggle; otherwise the USDC payment is direct. Required governance applies only to USDC. Bank, card links, PayPal, Payoneer, Wise, TRON (USDT-TRC20), and COD always remain direct. Funding must be verified before held status and release follows the applicable hold rules. SellPostly is SaaS software; independent sellers do not represent its brand."
     ],
     [
       "Which tools are free, and what needs Pro?",
@@ -77,8 +77,8 @@
       "Personal Store gives your own products a catalog, product pages, cart and direct ordering. Affiliate Deals Shop curates Amazon, AliExpress, Etsy and brand-partner links. Amazon-related Affiliate items have disclosure, image and static-price safeguards with automatic unbranded photo matching when needed; other merchant images and Personal Store photos stay unchanged."
     ],
     [
-      "Seven peer-to-peer payment choices",
-      "Personal sellers can enable Bank Transfer (RIB / IBAN / SWIFT), a hosted Card Checkout Link (CMI, Payzone, YouCan Pay, Stripe, Gumroad or Creem), PayPal, Payoneer, Wise, USDC and Cash on Delivery. Availability depends on the seller’s setup. Card details are entered only on the external provider’s website; SellPostly never asks for a card number, CVV or expiry date."
+      "Eight peer-to-peer payment choices",
+      "Personal sellers can enable Bank Transfer (RIB / IBAN / SWIFT), a hosted Card Checkout Link (CMI, Payzone, YouCan Pay, Stripe, Gumroad or Creem), PayPal, Payoneer, Wise, USDC, TRON (USDT-TRC20), and Cash on Delivery. Availability depends on the seller’s setup. Card details are entered only on the external provider’s website; SellPostly never asks for a card number, CVV or expiry date."
     ],
     [
       "USDC-only escrow, chosen at checkout",
@@ -86,7 +86,7 @@
     ],
     [
       "A creator media studio in your browser",
-      "Open /tools to crop and resize product photos, convert WebP, PNG or JPG, adjust photo polish and add badge or watermark text. Capture a cover frame from a local MP4/WebM and download a storefront QR code. Processing stays on your device. Send a finished image to My Shop through local storage without a huge image URL."
+      "Open /studio to crop and resize product photos, convert WebP, PNG or JPG, adjust photo polish and add badge or watermark text. Capture a cover frame from a local MP4/WebM and download a storefront QR code. Processing stays on your device. Send a finished image to My Shop through local storage without a huge image URL."
     ],
     [
       "One-click imports and channel-ready posts",

@@ -9,6 +9,7 @@
     "start": "next start",
     "test": "node --conditions=react-server --import tsx --test tests/*.test.ts",
     "extension:configure": "node scripts/configure-extension.mjs",
+    "guides:generate": "node scripts/generate-user-guides.mjs",
     "prebuild": "node scripts/remove-image-generator.mjs && npm run extension:configure",
     "db:init": "node scripts/init-db.mjs",
     "db:migrate": "node scripts/migrate-db.mjs",
