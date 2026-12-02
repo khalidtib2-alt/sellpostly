@@ -7,6 +7,7 @@ import "./globals.css";
 
 export const metadata: Metadata = {
   ...pageSeo('home'),metadataBase: new URL(siteUrl),
+  verification: { google: "7crp7CQczIO_2xTojo8JOZvN-ZaXSMjCJfCp29x1jos" },
 };
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
