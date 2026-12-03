@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "SellPostly",
-  "version": "1.0.10",
+  "version": "1.0.11",
   "description": "Format seller listings and creator posts locally.",
   "permissions": [
     "activeTab",
@@ -26,7 +26,6 @@
   },
   "homepage_url": "https://sellpostly.com",
   "host_permissions": [
-    "https://sellpostly.com/*",
-    "https://*://*"
+    "https://sellpostly.com/*"
   ]
 }
