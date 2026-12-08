@@ -1586,6 +1586,31 @@ export const translations = {
     "ar": "أدلة البائعين",
     "es": "Guías para vendedores"
   },
+  "Set up the SellPostly Chrome extension": {
+    "fr": "Configurer l’extension Chrome SellPostly",
+    "es": "Configura la extensión de Chrome de SellPostly",
+    "ar": "إعداد إضافة SellPostly لمتصفح Chrome"
+  },
+  "Add to Chrome": {
+    "fr": "Ajouter à Chrome",
+    "es": "Añadir a Chrome",
+    "ar": "الإضافة إلى Chrome"
+  },
+  "Pin SellPostly to your Chrome toolbar.": {
+    "fr": "Épinglez SellPostly dans la barre d’outils de Chrome.",
+    "es": "Fija SellPostly en la barra de herramientas de Chrome.",
+    "ar": "ثبّت SellPostly في شريط أدوات Chrome."
+  },
+  "On a product page, click SellPostly and select Import From Current Page. With Pro, use Send to My Shop to save it.": {
+    "fr": "Sur une fiche produit, cliquez sur SellPostly et choisissez « Importer depuis cette page ». Avec Pro, utilisez « Envoyer à ma boutique » pour enregistrer le produit.",
+    "es": "En una página de producto, haz clic en SellPostly y selecciona «Importar desde la página actual». Con Pro, usa «Enviar a mi tienda» para guardar el producto.",
+    "ar": "في صفحة المنتج، انقر على SellPostly واختر «استيراد من الصفحة الحالية». مع اشتراك Pro، استخدم «إرسال إلى متجري» لحفظ المنتج."
+  },
+  "If the Chrome Web Store listing is still awaiting approval or unavailable, you can import a supported product URL in the web formatter or enter the details manually.": {
+    "fr": "Si la fiche du Chrome Web Store est en attente d’approbation ou indisponible, importez une URL de produit compatible dans l’outil web ou saisissez les détails manuellement.",
+    "es": "Si la ficha de Chrome Web Store aún está pendiente de aprobación o no está disponible, importa una URL de producto compatible en el formateador web o introduce los datos manualmente.",
+    "ar": "إذا كانت صفحة الإضافة في سوق Chrome الإلكتروني قيد المراجعة أو غير متاحة، يمكنك استيراد رابط منتج مدعوم في أداة التنسيق على الويب أو إدخال التفاصيل يدويًا."
+  },
   "Chrome Extension": {
     "fr": "Extension Chrome",
     "ar": "إضافة كروم",
@@ -2171,10 +2196,10 @@ export const translations = {
     "ar": "للاستفسار عن هذه الشروط، راسل ",
     "es": "Para preguntas sobre estos términos, escribe a "
   },
-  "Format seller listings and creator posts from the Chrome toolbar. SellPostly processes your drafts inside the popup and requests zero Chrome permissions.": {
-    "fr": "Mettez en forme vos annonces et publications depuis la barre d’outils de Chrome. SellPostly traite les brouillons dans la fenêtre de l’extension et ne demande aucune autorisation Chrome.",
-    "ar": "نسّق إعلاناتك ومنشوراتك من شريط أدوات Chrome. يعالج SellPostly المسودات داخل نافذة الإضافة ولا يطلب أي أذونات من Chrome.",
-    "es": "Da formato a anuncios de vendedor y publicaciones de creador desde la barra de Chrome. SellPostly procesa los borradores en la ventana de la extensión y no solicita permisos de Chrome."
+  "Format seller listings and creator posts from the Chrome toolbar.": {
+    "fr": "Mettez en forme vos annonces et publications depuis la barre d’outils de Chrome.",
+    "ar": "نسّق إعلاناتك ومنشوراتك من شريط أدوات Chrome.",
+    "es": "Da formato a anuncios de vendedor y publicaciones de creador desde la barra de Chrome."
   },
   "SellPostly Chrome Extension": {
     "fr": "Extension Chrome SellPostly",

@@ -293,9 +293,9 @@ nav a[aria-current='page'] {border-radius:.35rem;text-decoration:underline;text-
 .showcase-demo-note{margin-top:12px;color:#94a3b8;font-size:9px;line-height:1.6;}
 .showcase-spinner{width:15px;height:15px;border:2px solid #ffffff55;border-top-color:#fff;border-radius:50%;animation:showcase-spin .7s linear infinite;}
 @keyframes showcase-spin{to{rotate:360deg}}
-@media(max-width:1050px){.saas-extension-link{display:none;}.saas-header-row{gap:22px;}.saas-primary-nav{gap:20px;}.saas-header-actions{gap:12px;}}
+@media(max-width:1050px){.saas-header-row{gap:22px;}.saas-primary-nav{gap:20px;}.saas-header-actions{gap:12px;}}
 @media(max-width:900px){.home-showcase{grid-template-columns:1fr;max-width:660px;}.saas-hero{padding-top:36px;}.showcase-editor{min-height:290px;}}
-@media(max-width:920px){.saas-primary-nav{display:none;}.saas-mobile-menu{display:block;}.saas-header-row{min-height:70px;padding:13px 20px;}}
+@media(max-width:1050px){.saas-primary-nav,.saas-extension-link{display:none;}.saas-mobile-menu{display:block;}.saas-header-row{min-height:70px;padding:13px 20px;}}
 @media(max-width:600px){.saas-footer-grid{grid-template-columns:1fr 1fr;gap:30px;}.saas-footer-grid>div{grid-column:1/-1;}.saas-footer{padding-top:34px;}.saas-hero{padding:30px 16px 36px;}.saas-hero h1{font-size:32px;letter-spacing:-.035em;}.saas-hero-subtitle{font-size:14px;}.saas-hero-badge{font-size:9px;padding:7px 9px;}.home-showcase{margin-top:32px;}.showcase-formatter,.showcase-store{padding:13px;}.showcase-editor{grid-template-columns:112px minmax(0,1fr);gap:12px;}.showcase-tabs{padding-inline-end:8px;}.showcase-tabs button{font-size:9px;padding:9px 6px;gap:5px;}.showcase-tabs button svg{width:12px;}}
 @media(max-width:680px){.saas-header .saas-brand>span>span{display:none;}.saas-header-row{gap:9px;padding:12px;min-height:64px;}.saas-header-actions{gap:9px;}.saas-language button{padding:5px 6px;font-size:9px;}.saas-start-full{display:none;}.saas-start-short{display:inline;}.saas-start{min-height:37px;padding:9px 11px;font-size:11px;gap:6px;}.saas-start svg{width:13px;}}
 @media(prefers-reduced-motion:reduce){.saas-primary{transition:none;}.saas-primary:hover{translate:none;}.showcase-spinner{animation:none;}}

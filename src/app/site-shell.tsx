@@ -2,6 +2,7 @@
 import {useLanguage} from './language-context';
 import {platformNotice} from './platform-notice';
 import BrandLogo from './brand-logo';
+import {ChromeExtensionLink} from './chrome-extension';
 import Link from 'next/link';
 import {usePathname} from 'next/navigation';
 import {ArrowRight,Menu} from 'lucide-react';
@@ -11,8 +12,8 @@ function LanguagePill(){const {language,setLanguage,t}=useLanguage();return <div
 export function Header(){const {t}=useLanguage(),pathname=usePathname();return <header className="saas-header"><nav className="saas-header-row" aria-label={t('Main navigation')}>
  <Link href="/" aria-label="SellPostly" className="saas-brand"><BrandLogo/></Link>
  <div className="saas-primary-nav">{primaryLinks.map(([href,label])=><Link key={href} href={href} aria-current={currentLink(pathname,href)}>{t(label)}</Link>)}</div>
- <div className="saas-header-actions"><LanguagePill/><Link className="saas-extension-link" href="/extension">{t('Chrome Extension')}</Link><Link className="saas-primary saas-start" href="/shop" aria-label={t('Start Free')}><span className="saas-start-full">{t('Start Free')}</span><span className="saas-start-short">{t('Free')}</span><ArrowRight size={16} aria-hidden="true" className="rtl:rotate-180"/></Link>
- <details className="saas-mobile-menu"><summary aria-label={t('Open navigation')}><Menu size={21}/></summary><div>{primaryLinks.map(([href,label])=><Link key={href} href={href} aria-current={currentLink(pathname,href)} onClick={e=>e.currentTarget.closest('details')?.removeAttribute('open')}>{t(label)}</Link>)}<Link href="/extension">{t('Chrome Extension')}</Link></div></details></div>
+ <div className="saas-header-actions"><LanguagePill/><ChromeExtensionLink className="saas-extension-link"/><Link className="saas-primary saas-start" href="/shop" aria-label={t('Start Free')}><span className="saas-start-full">{t('Start Free')}</span><span className="saas-start-short">{t('Free')}</span><ArrowRight size={16} aria-hidden="true" className="rtl:rotate-180"/></Link>
+ <details className="saas-mobile-menu"><summary aria-label={t('Open navigation')}><Menu size={21}/></summary><div>{primaryLinks.map(([href,label])=><Link key={href} href={href} aria-current={currentLink(pathname,href)} onClick={e=>e.currentTarget.closest('details')?.removeAttribute('open')}>{t(label)}</Link>)}<ChromeExtensionLink/></div></details></div>
  </nav></header>;}
 export function Footer(){const {t}=useLanguage();return <footer className="saas-footer"><div className="saas-footer-grid">
  <div><Link href="/" className="saas-brand" aria-label="SellPostly"><BrandLogo/></Link><p className="saas-footer-tagline">{t('No-Code Affiliate Storefronts + Social Post Studio')}</p></div>
